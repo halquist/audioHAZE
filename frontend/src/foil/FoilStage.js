@@ -49,6 +49,12 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
   const full = new URLSearchParams(window.location.search).get('shader') === 'full';
   if (!full) layer.fast = new FastPipeline(renderer, globals);
 
+  // Phones: packs and lettering on the front page get canvases of their own
+  if (window.matchMedia('(hover: none), (max-width: 700px)').matches) {
+    layer.mountable = '.mainFrontPageContent';
+    document.documentElement.classList.add('foil-mounted');
+  }
+
   const motion = createMotion();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const lightTarget = new THREE.Vector3();
@@ -107,7 +113,12 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
   let stale = true;
   let scrolled = true;
   const markStale = () => { stale = true; };
-  const markScrolled = () => { scrolled = true; };
+  let lastScroll = -1e9;
+  const markScrolled = () => {
+    scrolled = true;
+    lastScroll = performance.now();
+    if (layer.mountable) stale = true; // more may have come near
+  };
   const observer = new MutationObserver(markStale);
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
   document.addEventListener('scroll', markScrolled, true); // body and carousels scroll
@@ -123,6 +134,59 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
   let last = 0;
   let drew = true;
   let ready = false;
+
+  // Render each element alone into a corner of the stage's canvas and copy it out.
+  // While the page is moving only new ones are drawn: the rest travel with it as they are.
+  function drawMounted(now) {
+    const moving = now - lastScroll < 160;
+    const items = layer.items.filter((i) => i.view);
+    let copied = false;
+    for (const item of items) {
+      const r = item.rect;
+      if (!r) continue;
+      const near = r.top < viewH * 1.5 && r.bottom > -viewH * 0.5 && r.left < viewW * 1.8 && r.right > -viewW * 0.8;
+      if (!near) { layer.fast?.release(item); continue; } // give back its textures
+      const showing = r.bottom > 0 && r.top < viewH && r.right > 40 && r.left < viewW - 40;
+      if (item.drawn && (moving || !showing)) continue;
+
+      for (const other of layer.items) other.mesh.visible = other === item;
+      layer.fast?.update([item]);
+      // shrunk to fit if it is bigger than the screen (a pack on a phone held sideways)
+      const k = Math.min(1, viewW / item.quadW, viewH / item.quadH);
+      const w = item.quadW * k;
+      const h = item.quadH * k;
+      camera.left = r.left + r.width / 2 - item.quadW / 2;
+      camera.right = camera.left + item.quadW;
+      camera.top = -(r.top + r.height / 2 - item.quadH / 2);
+      camera.bottom = camera.top - item.quadH;
+      camera.updateProjectionMatrix();
+      renderer.setViewport(0, viewH - h, w, h);
+      renderer.setScissor(0, viewH - h, w, h);
+      renderer.setScissorTest(true);
+      renderer.render(scene, camera);
+      const ctx = item.view.getContext('2d');
+      const dpr = renderer.getPixelRatio();
+      ctx.clearRect(0, 0, item.view.width, item.view.height);
+      ctx.drawImage(canvas, 0, 0, w * dpr, h * dpr, 0, 0, item.view.width, item.view.height);
+      item.mesh.visible = false;
+      if (!item.drawn) {
+        item.drawn = true;
+        item.el.dataset.foilDrawn = '';
+      }
+      copied = true;
+    }
+    if (copied) { // put the camera back for whatever stays on the shared canvas
+      for (const item of items) item.mesh.visible = false;
+      camera.left = 0;
+      camera.right = viewW;
+      camera.top = 0;
+      camera.bottom = -viewH;
+      camera.updateProjectionMatrix();
+      renderer.setViewport(0, 0, viewW, viewH);
+      renderer.setScissorTest(false);
+    }
+    return copied;
+  }
 
   function frame(now) {
     raf = requestAnimationFrame(frame);
@@ -141,8 +205,8 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
     if (covered) return;
 
     if (stale) {
-      stale = false;
       layer.sync();
+      stale = layer.pending;
     }
     motion.update(dt);
     const held = motion.active && !reducedMotion.matches;
@@ -153,12 +217,16 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
     light(t, dt, held);
     layer.update(viewW, viewH, back);
 
+    const copied = layer.mountable ? drawMounted(now) : false;
     const visible = layer.items.some((i) => i.mesh.visible);
-    layer.fast?.update(layer.items);
-    if (visible || drew) renderer.render(scene, camera);
+    layer.fast?.update(layer.items.filter((i) => !i.view));
+    if (visible || drew || copied) renderer.render(scene, camera);
     drew = visible;
+    for (const item of layer.items) {
+      if (!item.view && item.mesh.visible && !('foilDrawn' in item.el.dataset)) item.el.dataset.foilDrawn = '';
+    }
     // hide the DOM originals only once the foil has actually been drawn
-    if (!ready && visible) {
+    if (!ready && (visible || copied)) {
       ready = true;
       host.classList.add(readyClass);
     }

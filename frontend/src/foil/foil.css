@@ -52,8 +52,36 @@ body {
   padding: 0;
 }
 
-html.foil-back-ready .outerFrontPageContainer .songBlade {
+html.foil-back-ready:not(.foil-mounted) .outerFrontPageContainer .songBlade,
+.outerFrontPageContainer .songBlade[data-foil-drawn] {
   background: transparent;
+}
+
+/* phones: each pack and title carries its own foil canvas (FoilLayer.mount) */
+.foilMount {
+  position: absolute;
+  left: -12px;
+  top: -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+  max-width: none;
+  pointer-events: none;
+}
+
+.foil-mounted .mainFrontPageContent [data-foil] {
+  position: relative;
+}
+
+.foil-mounted .mainFrontPageContent [data-foil~="text"] .foilMount {
+  mix-blend-mode: screen;
+}
+
+.foil-mounted .songBlade .foilMount {
+  z-index: 0;
+}
+
+.foil-mounted .songBlade .bladeContent {
+  z-index: 1;
 }
 
 /* print on the filled body of the pack: edge to edge, seals left bare */
@@ -207,7 +235,8 @@ html.foil-back-ready .outerFrontPageContainer .songBlade {
 }
 
 /* The DOM copy stays for layout, clicks and screen readers; the canvas draws it. */
-html.foil-ready:not(:has(#modal, #songModal)) [data-foil~="text"]:not([data-foil-layer]) {
+html.foil-ready:not(.foil-mounted):not(:has(#modal, #songModal)) [data-foil~="text"]:not([data-foil-layer]),
+html.foil-mounted [data-foil~="text"]:not([data-foil-layer])[data-foil-drawn] {
   color: transparent !important;
   text-shadow: none !important;
 }

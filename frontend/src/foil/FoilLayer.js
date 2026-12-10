@@ -19,6 +19,10 @@ const signature = (el) => {
   return [el.dataset.foil, Math.round(r.width), Math.round(r.height), text].join('|');
 };
 
+// within a screen or so of what is showing
+const isNear = (r) => r.top < window.innerHeight * 1.5 && r.bottom > -window.innerHeight * 0.5
+  && r.left < window.innerWidth * 1.8 && r.right > -window.innerWidth * 0.8;
+
 /**
  * Mirrors every [data-foil] element in the DOM as a textured quad in an
  * orthographic, pixel-space scene. Quads are re-positioned from the live
@@ -32,6 +36,9 @@ export class FoilLayer {
     this.items = [];
     this.maskScale = 2;
     this.fast = null; // FastPipeline when the optimised shader is selected
+    // elements this matches get a canvas of their own (see mount below)
+    this.mountable = null;
+    this.pending = false; // more elements are waiting to be built
   }
 
   /** Bring the quads in line with the [data-foil] elements now on the page. */
@@ -41,10 +48,18 @@ export class FoilLayer {
       if (!found.has(item.el) || item.key !== signature(item.el)) this.remove(item);
     }
     const have = new Set(this.items.map((item) => item.el));
+    let built = 0;
+    this.pending = false;
     for (const el of found) {
       if (have.has(el)) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) continue;
+      if (this.mountable && el.closest(this.mountable)) {
+        // built only as they come near, a couple per frame, so nothing stalls
+        if (!isNear(r)) continue;
+        if (built === 2) { this.pending = true; break; }
+        built += 1;
+      }
       this.add(el);
     }
   }
@@ -105,11 +120,30 @@ export class FoilLayer {
     // the art overlay goes under the foil buttons and hearts on the same card
     if (image) mesh.renderOrder = -1;
     this.scene.add(mesh);
-    this.items.push({ el, mesh, quadW: r.quadW, quadH: r.quadH, key: signature(el) });
+    const item = { el, mesh, quadW: r.quadW, quadH: r.quadH, key: signature(el) };
+    if (this.mountable && el.closest(this.mountable)) this.mount(item);
+    this.items.push(item);
+  }
+
+  /**
+   * A canvas inside the element, which the page scrolls along with it. The shared
+   * fixed canvas is redrawn by script, so it trails behind a finger-driven scroll.
+   */
+  mount(item) {
+    const view = document.createElement('canvas');
+    view.className = 'foilMount';
+    view.setAttribute('aria-hidden', 'true');
+    view.width = Math.ceil(item.quadW * this.maskScale);
+    view.height = Math.ceil(item.quadH * this.maskScale);
+    item.view = view;
+    item.drawn = false;
+    item.el.appendChild(view);
   }
 
   remove(item) {
     const { mesh } = item;
+    item.view?.remove();
+    delete item.el.dataset.foilDrawn;
     this.fast?.release(item);
     this.scene.remove(mesh);
     const u = mesh.material.uniforms;
@@ -131,6 +165,20 @@ export class FoilLayer {
     const drawer = document.querySelector('.navButtons.open')?.getBoundingClientRect();
     for (const item of this.items) {
       const r = item.el.getBoundingClientRect();
+      const seal = r.width * 0.168; // foil left bare at each end, as on the front page packs
+      if (item.view) {
+        // drawn one at a time by the stage; the page itself does the clipping
+        const u = item.mesh.material.uniforms;
+        item.rect = r;
+        item.mesh.visible = false;
+        item.mesh.position.set(r.left + r.width / 2, -(r.top + r.height / 2), 0);
+        item.mesh.scale.set(item.quadW, item.quadH, 1);
+        u.uInkSpan.value.set(r.top + seal, r.bottom - seal);
+        u.uClip.value.set(-1e5, -1e5, 1e5, 1e5);
+        u.uFade.value.set(0, 0);
+        u.uBar.value.set(0, 0);
+        continue;
+      }
       // the nav and player are fixed chrome; everything else scrolls under them
       const chrome = behind || item.el.closest('.navBar, .audioBarContainer, #songModal');
       let left = 0;
@@ -163,7 +211,6 @@ export class FoilLayer {
       const visible = !underMenu && r.bottom > top && r.top < bottom && r.right > left && r.left < right;
       item.mesh.visible = visible;
       if (!visible) continue;
-      const seal = r.width * 0.168; // foil left bare at each end, as on the front page packs
       item.mesh.material.uniforms.uInkSpan.value.set(r.top + seal, r.bottom - seal);
       item.mesh.position.set(r.left + r.width / 2, -(r.top + r.height / 2), 0);
       item.mesh.scale.set(item.quadW, item.quadH, 1);

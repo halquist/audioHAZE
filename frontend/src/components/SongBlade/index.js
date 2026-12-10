@@ -30,6 +30,18 @@ const SongBlade = ({song, sessionUserId, trigger}) => {
   // the print is clipped to the pack's bowed sides, at whatever size the pack is
   const bladeRef = useRef(null);
   const [clip, setClip] = useState();
+  // artwork is fetched only as its pack comes near: there are dozens of large files
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const watch = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setNear(true);
+        watch.disconnect();
+      }
+    }, { rootMargin: '300px' });
+    watch.observe(bladeRef.current);
+    return () => watch.disconnect();
+  }, []);
   useLayoutEffect(() => {
     const el = bladeRef.current;
     // the clip's shape leaves 28px of seal at each end of the height it is given
@@ -54,7 +66,7 @@ const SongBlade = ({song, sessionUserId, trigger}) => {
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
           style={{
-          backgroundImage: `url(${image})`,
+          backgroundImage: near ? `url(${image})` : undefined,
           backgroundPosition: 'center',
           backgroundSize: 'cover',
           backgroundRepeat: 'no-repeat'
