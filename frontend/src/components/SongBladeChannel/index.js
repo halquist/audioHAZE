@@ -40,7 +40,11 @@ const SongBladeChannel = ({ title, themeList, isLoaded, sessionUserId, trigger }
 
   const scroll = (direction) => {
     if (scrollRef.current) {
-      const scrollAmount = 540;
+      // one pack at a time on phones, two on wider screens
+      const box = scrollRef.current;
+      const scrollAmount = window.matchMedia('(max-width: 700px)').matches && box.firstElementChild
+        ? box.firstElementChild.offsetWidth + parseFloat(getComputedStyle(box).columnGap)
+        : 540;
       scrollRef.current.scrollBy({
         left: direction === 'left' ? -scrollAmount : scrollAmount,
         behavior: 'smooth'
@@ -48,6 +52,9 @@ const SongBladeChannel = ({ title, themeList, isLoaded, sessionUserId, trigger }
     }
   };
 
+
+  // on phones the pack fills the width, so only the neighbours' slivers fade
+  const fade = window.matchMedia('(max-width: 700px)').matches ? 20 : 56;
 
   return (
       <div className='outerFrontPageContainer'>
@@ -65,9 +72,9 @@ const SongBladeChannel = ({ title, themeList, isLoaded, sessionUserId, trigger }
           <div
             className='innerFrontPageContainer'
             ref={scrollRef}
-            data-fade-left={canScrollLeft ? 56 : 0}
-            data-fade-right={canScrollRight ? 56 : 0}
-            style={{ '--fade-left': canScrollLeft ? '56px' : '0px', '--fade-right': canScrollRight ? '56px' : '0px' }}
+            data-fade-left={canScrollLeft ? fade : 0}
+            data-fade-right={canScrollRight ? fade : 0}
+            style={{ '--fade-left': canScrollLeft ? `${fade}px` : '0px', '--fade-right': canScrollRight ? `${fade}px` : '0px' }}
           >
             {isLoaded &&
             themeList.map((song) => {

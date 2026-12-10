@@ -154,14 +154,71 @@ form {
     padding: 0;
   }
 
+  /* small chevrons at the edges, only on the sides that have more packs */
   .scrollArrow {
-    display: none;
+    width: 32px;
+    height: 48px;
+    border-radius: 6px;
+  }
+
+  .scrollArrowLeft {
+    left: 2px;
+  }
+
+  .scrollArrowRight {
+    right: 2px;
+  }
+
+  .scrollArrow:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  .scrollArrow {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .scrollArrow:active {
+    transform: translateY(-50%) scale(0.9);
   }
 
   .innerFrontPageContainer {
     gap: 14px;
-    padding: 10px calc(50% - 125px);
+    padding: 10px calc(50% - var(--pw) / 2);
     scroll-snap-type: x mandatory;
+  }
+
+  /* one pack takes most of the screen, with its neighbours peeking in */
+  .outerFrontPageContainer {
+    --pw: calc(min(100vw - 52px, 380px) * 0.9);
+    --ph: calc(var(--pw) * 1.376);
+  }
+
+  .outerFrontPageContainer .songBlade {
+    width: var(--pw);
+    height: var(--ph);
+  }
+
+  .outerFrontPageContainer .songBlade .bladeContent {
+    width: var(--pw);
+    height: calc(var(--ph) - 84px);
+  }
+
+  .outerFrontPageContainer .songBlade .imagePlay {
+    width: calc(var(--pw) - 34px);
+    height: calc(var(--ph) - 104px);
+  }
+
+  .outerFrontPageContainer .songBlade .packTitle {
+    font-size: 1.25em;
+  }
+
+  .outerFrontPageContainer .songBlade .packTitle::before {
+    font-size: 10px;
+  }
+
+  /* room between the title and the artist on the song card */
+  .songCard #songTitle {
+    margin-bottom: 12px;
   }
 
   .outerFrontPageContainer .songBlade {
@@ -171,6 +228,12 @@ form {
 
 /* nothing to hover with: show the play button */
 @media (hover: none) {
+  /* the site's global button:hover would leave a tapped arrow grey */
+  button.scrollArrow:hover {
+    background: rgba(0, 0, 0, 0.85);
+    color: rgb(255, 0, 98);
+  }
+
   .outerFrontPageContainer .songBlade .mainPlayButtonDiv {
     opacity: 0.9;
   }

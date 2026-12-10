@@ -66,10 +66,13 @@
   padding: 0;
 }
 
-.scrollArrow:hover {
-  background: rgba(255, 0, 98, 0.9);
-  color: white;
-  transform: translateY(-50%) scale(1.1);
+/* only with a real pointer: a tap would leave the hover look stuck on */
+@media (hover: hover) {
+  .scrollArrow:hover {
+    background: rgba(255, 0, 98, 0.9);
+    color: white;
+    transform: translateY(-50%) scale(1.1);
+  }
 }
 
 .scrollArrowLeft {

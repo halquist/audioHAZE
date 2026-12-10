@@ -58,18 +58,27 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
 
   let viewW = 0;
   let viewH = 0;
+  // Draw at the size the canvas really has on screen. On phones that can differ from
+  // window.innerHeight as the toolbars slide, which stretched the foil down the page.
   function resize() {
-    viewW = window.innerWidth;
-    viewH = window.innerHeight;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
     const dpr = Math.min(window.devicePixelRatio, 2);
+    if (!width || !height) return; // hidden
+    if (width === viewW && height === viewH && dpr === layer.maskScale) return;
+    // a height change alone leaves the elements as they were (sync catches any that resize)
+    const retraced = width !== viewW || dpr !== layer.maskScale;
+    viewW = width;
+    viewH = height;
     renderer.setPixelRatio(dpr);
     renderer.setSize(viewW, viewH, false);
     camera.right = viewW;
     camera.bottom = -viewH;
     camera.updateProjectionMatrix();
+    if (retraced) layer.clear();
     layer.maskScale = dpr;
-    layer.clear();
     stale = true;
+    scrolled = true; // redraw at once
   }
 
   function light(t, dt, held) {
@@ -102,7 +111,9 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
   const observer = new MutationObserver(markStale);
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
   document.addEventListener('scroll', markScrolled, true); // body and carousels scroll
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', resize); // pixel ratio
+  const sized = new ResizeObserver(resize);
+  sized.observe(canvas);
   const retrace = () => { layer.clear(); stale = true; };
   document.fonts.addEventListener('loadingdone', retrace);
   const poll = window.setInterval(markStale, 500); // size changes that mutate nothing
@@ -162,6 +173,7 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
     window.clearInterval(poll);
     document.removeEventListener('scroll', markScrolled, true);
     window.removeEventListener('resize', resize);
+    sized.disconnect();
     document.fonts.removeEventListener('loadingdone', retrace);
     layer.clear();
     renderer.dispose();
