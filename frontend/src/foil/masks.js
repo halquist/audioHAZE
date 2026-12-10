@@ -46,8 +46,9 @@ function drawText(ctx, el) {
 
 /** A white silhouette of an inline SVG, as an image that can be drawn to canvas. */
 export function traceSvg(el) {
+  const svg = el.matches('svg') ? el : el.querySelector('svg'); // or a wrapper of one
   const { width, height } = el.getBoundingClientRect();
-  const clone = el.cloneNode(true);
+  const clone = svg.cloneNode(true);
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   clone.setAttribute('width', width * 3);
   clone.setAttribute('height', height * 3);

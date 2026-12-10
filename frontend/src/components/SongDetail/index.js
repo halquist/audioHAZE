@@ -130,7 +130,7 @@ const SongDetail = ({ closeTo, isLoaded, setUploading, uploading, display, setTy
           style={{ backgroundImage: `url(${image})` }} />
 
         <div className='cardActions'>
-          <PlayButton target={currentSong.id}/>
+          <PlayButton target={currentSong.id} layer='modal-back'/>
           <div className='heartContainerPush'>
             <PlaylistPlus songId={currentSong.id} />
             <div className='heartContainerFront'>

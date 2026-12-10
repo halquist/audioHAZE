@@ -22,8 +22,6 @@ const SongBlade = ({song, sessionUserId, trigger}) => {
 
   const dispatch = useDispatch();
 
-  // the play button turns to foil under the pointer
-  const [hovered, setHovered] = useState(false);
   // which collector's edition this song's pack belongs to (stable per song)
   const edition = editionOf(song.id);
 
@@ -63,8 +61,6 @@ const SongBlade = ({song, sessionUserId, trigger}) => {
     <div ref={bladeRef} className={`songBlade edition${edition}`} data-pack={edition} data-foil='pack' data-foil-layer='back'>
       <div className='bladeContent' style={{ clipPath: clip }}>
         <div className='imagePlay'
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => setHovered(false)}
           style={{
           backgroundImage: near ? `url(${image})` : undefined,
           backgroundPosition: 'center',
@@ -73,7 +69,7 @@ const SongBlade = ({song, sessionUserId, trigger}) => {
         }}>
           {/* <div className='spacerDiv'></div> */}
           <div className='mainPlayButtonDiv'>
-            <PlayButton target={song.id} foil={hovered}/>
+            <PlayButton target={song.id}/>
           </div>
             <div className='heartContainerPush'>
               <PlaylistPlus songId={song.id} />

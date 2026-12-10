@@ -91,6 +91,8 @@ html.foil-back-ready:not(.foil-mounted) .outerFrontPageContainer .songBlade,
   height: 260px; /* centred: the same 42px of foil above and below */
   margin: 0;
   background: var(--ink);
+  display: flex;
+  flex-direction: column;
 }
 
 /* the film curving away at the sides */
@@ -100,16 +102,17 @@ html.foil-back-ready:not(.foil-mounted) .outerFrontPageContainer .songBlade,
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.55), transparent 8%, rgba(255, 255, 255, 0.14) 13%, transparent 21%,
-      transparent 82%, rgba(255, 255, 255, 0.08) 89%, rgba(0, 0, 0, 0.6));
+    linear-gradient(90deg, rgba(0, 0, 0, 0.55), transparent 3.5%, rgba(255, 255, 255, 0.14) 5.5%, transparent 10%,
+      transparent 91%, rgba(255, 255, 255, 0.08) 94.5%, transparent 96.5%, rgba(0, 0, 0, 0.6));
 }
 
+/* the artwork takes all the label that the text band leaves, edge to edge */
 .outerFrontPageContainer .songBlade .imagePlay {
-  position: absolute;
-  top: 10px;
-  left: 17px;
-  width: 216px;
-  height: 240px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: auto;
   margin: 0;
   box-shadow: none;
   border-radius: 0;
@@ -117,22 +120,43 @@ html.foil-back-ready:not(.foil-mounted) .outerFrontPageContainer .songBlade,
 
 /* buttons and heart sit at the top, clear of a title that grows upwards */
 .outerFrontPageContainer .songBlade .heartContainerPush {
-  order: -1;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   margin: 0;
-  padding: 6px 6px 0;
+  padding: 10px 17px 0;
 }
 
 .outerFrontPageContainer .songBlade .mainPlayButtonDiv {
-  flex: 1;
-  min-height: 0;
-  padding: 0 0 36px;
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  padding: 0;
+}
+
+/* the button shows wherever the pointer is on the pack, but only it takes the click */
+.outerFrontPageContainer .songBlade:hover .mainPlayButtonDiv,
+.outerFrontPageContainer .songBlade:focus-within .mainPlayButtonDiv {
+  opacity: 1;
+}
+
+.outerFrontPageContainer .songBlade .playButtonForm,
+.outerFrontPageContainer .songBlade .playButton {
+  width: 104px;
+  height: 104px;
+}
+
+.outerFrontPageContainer .songBlade .playButton {
+  padding: 0 0 0 8px;
+  border-radius: 50%;
+  /* a soft shade so the silver reads over bright artwork */
+  background-image: radial-gradient(closest-side, rgba(0, 0, 0, 0.6) 40%, transparent);
 }
 
 .outerFrontPageContainer .songBlade .packTitle {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -165,19 +189,9 @@ html.foil-back-ready:not(.foil-mounted) .outerFrontPageContainer .songBlade,
 /* ---- collector's editions: ink, lettering and artist plate ---- */
 .songBlade { --ink: #07060b; }
 
-.outerFrontPageContainer .songBlade .packTitle::before {
-  font: 800 8px/1 'Montserrat', sans-serif;
-  letter-spacing: 0.32em;
-  color: rgba(255, 255, 255, 0.7);
-  margin-bottom: 5px;
-}
-
 /* 0: original run - black, pink band */
-.songBlade.edition0 .packTitle::before { content: 'SERIES ONE'; }
-
 /* 1: midnight - cyan rules, techno capitals */
 .songBlade.edition1 { --ink: #081440; }
-.songBlade.edition1 .packTitle::before { content: 'NIGHT DRIVE // 02'; color: #55e6ff; }
 .outerFrontPageContainer .songBlade.edition1 .primary-text {
   font-family: 'Orbitron', sans-serif;
   font-weight: 800;
@@ -192,7 +206,6 @@ html.foil-back-ready:not(.foil-mounted) .outerFrontPageContainer .songBlade,
 
 /* 2: collector's reserve - oxblood, italic serif, gold */
 .songBlade.edition2 { --ink: #3b0716; }
-.songBlade.edition2 .packTitle::before { content: '\2726  RESERVE  \2726'; color: #ffcf6b; }
 .outerFrontPageContainer .songBlade.edition2 .primary-text {
   font-family: 'Playfair Display', serif;
   font-style: italic;
@@ -209,7 +222,6 @@ html.foil-back-ready:not(.foil-mounted) .outerFrontPageContainer .songBlade,
 
 /* 3: arcade - emerald, chunky display face, mint tab */
 .songBlade.edition3 { --ink: #032a22; }
-.songBlade.edition3 .packTitle::before { content: 'ARCADE PACK'; color: #3dffb8; }
 .outerFrontPageContainer .songBlade.edition3 .primary-text {
   font-family: 'Bungee', sans-serif;
   font-weight: 400;
@@ -223,7 +235,6 @@ html.foil-back-ready:not(.foil-mounted) .outerFrontPageContainer .songBlade,
 
 /* 4: ultraviolet - violet, retro script capitals, striped plate */
 .songBlade.edition4 { --ink: #26084a; }
-.songBlade.edition4 .packTitle::before { content: 'ULTRAVIOLET EDITION'; color: #d8a8ff; }
 .outerFrontPageContainer .songBlade.edition4 .primary-text {
   font-family: 'Righteous', sans-serif;
   font-weight: 400;

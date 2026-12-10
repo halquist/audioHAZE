@@ -50,8 +50,10 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
   if (!full) layer.fast = new FastPipeline(renderer, globals);
 
   // Phones: packs and lettering on the front page get canvases of their own
+  // Play buttons always do: solid foil that has to sit on top of the artwork.
+  layer.mountable = '.playButton';
   if (window.matchMedia('(hover: none), (max-width: 700px)').matches) {
-    layer.mountable = '.mainFrontPageContent';
+    layer.mountable = '.playButton, .mainFrontPageContent';
     document.documentElement.classList.add('foil-mounted');
   }
 
@@ -141,6 +143,8 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
     const moving = now - lastScroll < 160;
     const items = layer.items.filter((i) => i.view);
     let copied = false;
+    // what the shared canvas shows, to restore after drawing the others alone
+    const shown = layer.items.filter((i) => !i.view).map((i) => [i.mesh, i.mesh.visible]);
     for (const item of items) {
       const r = item.rect;
       if (!r) continue;
@@ -177,6 +181,7 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
     }
     if (copied) { // put the camera back for whatever stays on the shared canvas
       for (const item of items) item.mesh.visible = false;
+      for (const [mesh, visible] of shown) mesh.visible = visible;
       camera.left = 0;
       camera.right = viewW;
       camera.top = 0;

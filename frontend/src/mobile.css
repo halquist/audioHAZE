@@ -203,17 +203,8 @@ form {
     height: calc(var(--ph) - 84px);
   }
 
-  .outerFrontPageContainer .songBlade .imagePlay {
-    width: calc(var(--pw) - 34px);
-    height: calc(var(--ph) - 104px);
-  }
-
   .outerFrontPageContainer .songBlade .packTitle {
     font-size: 1.25em;
-  }
-
-  .outerFrontPageContainer .songBlade .packTitle::before {
-    font-size: 10px;
   }
 
   /* room between the title and the artist on the song card */

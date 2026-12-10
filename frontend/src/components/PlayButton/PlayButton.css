@@ -34,6 +34,31 @@
   transition: .3s;
 }
 
-.chromePlayButton:hover {
+.playFoil {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+/* the drawing grows, not the wrapper: a resized wrapper would be traced again */
+.playButton:active {
+  transform: none;
+}
+
+.playFoil .foilMount {
+  filter: drop-shadow(0 2px 7px rgba(0, 0, 0, 0.75));
+  transition: transform 0.2s;
+}
+
+.playButton:hover .foilMount {
   transform: scale(1.1);
+}
+
+.playButton:active .foilMount {
+  transform: scale(0.95);
+}
+
+/* the printed triangle stands in until the foil is drawn */
+.playFoil[data-foil-drawn] > svg {
+  opacity: 0;
 }
