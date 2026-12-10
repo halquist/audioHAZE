@@ -4,6 +4,7 @@ import "./index.css";
 import { Provider } from "react-redux";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
+import "./mobile.css"; // after App, so it overrides component styles
 import { ModalProvider } from "./context/Modal";
 
 import configureStore from "./store";

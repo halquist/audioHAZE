@@ -126,7 +126,9 @@ export class FoilLayer {
   update(viewW, viewH, behind = false) {
     const nav = document.querySelector('.navBar')?.getBoundingClientRect();
     const bar = document.querySelector('svg#audioBar')?.getBoundingClientRect();
+    const flatTop = document.querySelector('.audioBarContainer')?.getBoundingClientRect().top;
     const menu = document.querySelector('.profile-dropdown')?.getBoundingClientRect();
+    const drawer = document.querySelector('.navButtons.open')?.getBoundingClientRect();
     for (const item of this.items) {
       const r = item.el.getBoundingClientRect();
       // the nav and player are fixed chrome; everything else scrolls under them
@@ -134,7 +136,8 @@ export class FoilLayer {
       let left = 0;
       let right = viewW;
       let top = chrome || !nav ? 0 : nav.bottom;
-      let bottom = viewH;
+      // with the phone on its side the player is a flat strip with no drawn shape
+      let bottom = !chrome && bar && !bar.height ? flatTop ?? viewH : viewH;
       const under = !chrome && bar;
       item.mesh.material.uniforms.uBar.value.set(under ? bar.left + bar.width / 2 : 0, under ? bar.top : 0);
       let fadeLeft = 0;
@@ -154,6 +157,7 @@ export class FoilLayer {
         const title = item.el.parentElement.querySelector('.packTitle');
         if (title) bottom = Math.min(bottom, title.getBoundingClientRect().top);
       }
+      if (!chrome && drawer) top = Math.max(top, drawer.bottom);
       const underMenu = menu && !chrome
         && r.left < menu.right && r.right > menu.left && r.top < menu.bottom && r.bottom > menu.top;
       const visible = !underMenu && r.bottom > top && r.top < bottom && r.right > left && r.left < right;

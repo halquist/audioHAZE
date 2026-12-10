@@ -1,0 +1,352 @@
+/*
+ * Phone and small-screen layout. Imported after every component's own styles,
+ * so these win without raising specificity much.
+ */
+
+/* the browser's address bar makes 100vh taller than what can be seen */
+@supports (height: 100dvh) {
+  html,
+  body {
+    height: 100dvh;
+  }
+}
+
+form {
+  max-width: 100%;
+}
+
+/* ---- header ---- */
+@media (max-width: 1100px) {
+  /* the desktop header keeps a 200px hole on the right to centre its buttons */
+  .navButtons {
+    padding-right: 0;
+    margin: 0 8px;
+    min-width: 0;
+  }
+
+  .navBar .homeText,
+  .navBar .loginText,
+  .navBar #profileButton {
+    margin: 0 4px;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+
+  .iconLink {
+    margin-left: 10px;
+  }
+}
+
+.menuToggle {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .navBar {
+    justify-content: space-between;
+  }
+
+  .navBar .menuToggle {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 48px;
+    height: 48px;
+    margin-right: 6px;
+    padding: 0 11px;
+    background: transparent;
+    border: 1px solid rgba(255, 0, 98, 0.5);
+  }
+
+  .menuToggle span {
+    height: 3px;
+    border-radius: 2px;
+    background: rgb(0, 255, 179);
+    transition: transform 0.2s, opacity 0.2s;
+  }
+
+  .menuToggle[aria-expanded='true'] span:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+  .menuToggle[aria-expanded='true'] span:nth-child(2) { opacity: 0; }
+  .menuToggle[aria-expanded='true'] span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
+
+  .navBar .navButtons {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin: 0;
+    flex-direction: column;
+    align-items: stretch;
+    max-height: calc(100vh - 60px);
+    max-height: calc(100dvh - 60px);
+    overflow-y: auto;
+    background: rgba(0, 0, 0, 0.97);
+    border-bottom: 1px solid rgba(255, 0, 98, 0.705);
+    box-shadow: inset 0 -4px 10px -4px rgb(255, 0, 98);
+  }
+
+  .navBar .navButtons.open {
+    display: flex;
+  }
+
+  .navButtons .loginLinks,
+  .navButtons .dropDownDiv {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .navBar .homeText,
+  .navBar .loginText,
+  .navBar #profileButton {
+    width: 100%;
+    height: 52px;
+    flex-shrink: 0;
+    justify-content: center;
+    gap: 10px;
+    margin: 0;
+    border: none;
+    border-top: 1px solid rgba(255, 0, 98, 0.3);
+    border-radius: 0;
+    font-size: 1rem;
+  }
+
+  /* icons get their names in a list */
+  .navBar .pyramidLink::after { content: 'Pyramid'; }
+  .navBar #profileButton { display: flex; align-items: center; font-weight: bold; color: rgb(0, 255, 179); }
+  .navBar #profileButton::after { content: 'Account'; }
+
+  .navBar .homeText > svg {
+    width: auto;
+    height: 18px;
+  }
+
+  .navBar .profile-dropdown {
+    position: static;
+    transform: none;
+    box-shadow: none;
+    border: none;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ---- carousels: one pack in the middle, swipe for the next ---- */
+@media (max-width: 700px) {
+  .mainFrontPageContent {
+    padding-top: 70px;
+    padding-bottom: 150px;
+  }
+
+  .outerFrontPageContainer {
+    width: 100%;
+    min-width: 0;
+    margin: 10px 0;
+  }
+
+  .outerFrontPageContainer .displayTitle {
+    padding-left: 16px;
+    font-size: 1.5em;
+  }
+
+  .bladeChannelWrapper {
+    padding: 0;
+  }
+
+  .scrollArrow {
+    display: none;
+  }
+
+  .innerFrontPageContainer {
+    gap: 14px;
+    padding: 10px calc(50% - 125px);
+    scroll-snap-type: x mandatory;
+  }
+
+  .outerFrontPageContainer .songBlade {
+    scroll-snap-align: center;
+  }
+}
+
+/* nothing to hover with: show the play button */
+@media (hover: none) {
+  .outerFrontPageContainer .songBlade .mainPlayButtonDiv {
+    opacity: 0.9;
+  }
+
+  .outerFrontPageContainer .songBlade .playButton,
+  .outerFrontPageContainer .songBlade .playButtonForm {
+    width: 96px;
+    height: 96px;
+  }
+
+  .outerFrontPageContainer .songBlade .chromePlayButton {
+    width: 56px !important;
+    height: 56px !important;
+  }
+}
+
+/* ---- player ---- */
+@media (max-width: 600px) {
+  #audioPlayerWrapper {
+    width: 100%;
+  }
+
+  .songTitle {
+    font-size: 1.2em;
+  }
+
+  .songArtist {
+    font-size: 1.05em;
+  }
+
+  .songDetails .truncate {
+    width: 90%;
+  }
+
+  .rhap_progress-section {
+    width: 100%;
+  }
+
+  /* phones have their own volume buttons */
+  .rhap_volume-controls {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 900px) {
+  /* beside the player there is no room: sit above its right-hand end */
+  .playlistDisplayContainer {
+    left: auto;
+    right: 6px;
+    top: -34px;
+    font-size: 1em;
+  }
+
+  .playlistDisplayText {
+    width: auto;
+    max-width: 120px;
+  }
+
+  .playlistMenu {
+    right: 0;
+    bottom: 36px;
+    max-width: calc(100vw - 12px);
+  }
+
+  .playlistMenuBottom {
+    visibility: hidden;
+  }
+
+  /* it would sit on top of the open song */
+  body:has(#songModal) .playlistDisplayContainer {
+    display: none;
+  }
+
+  /* no hover on a phone, so the edit cog is always there */
+  .playlistGearIcon {
+    opacity: 1;
+  }
+}
+
+/* ---- sign up, log in, upload ---- */
+@media (max-width: 600px), (max-height: 760px) {
+  #signupFormContainer,
+  #loginFormContainer,
+  #newSongFormContainer {
+    bottom: 115px;
+    overflow-y: auto;
+    align-items: flex-start;
+    padding: 12px 0;
+  }
+
+  #signupFormContainer > *,
+  #loginFormContainer > *,
+  #newSongFormContainer > * {
+    margin: auto; /* centred when it fits, scrolls from the top when not */
+  }
+
+  #signupFormContainer .formDiv,
+  #loginFormContainer .formDiv,
+  #loginFormContainer .loginFormDiv,
+  #newSongFormContainer .formDiv {
+    width: min(500px, calc(100vw - 24px));
+  }
+
+  #signupFormContainer form,
+  #loginFormContainer form,
+  #newSongFormContainer form {
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 20px;
+  }
+
+  #newSongFormContainer input[type='file'] {
+    width: 90%;
+  }
+
+  #modal-content {
+    max-width: calc(100vw - 20px);
+    max-height: calc(100vh - 40px);
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+  }
+
+  #modal-content form {
+    width: min(500px, calc(100vw - 24px));
+    min-width: 0;
+    margin-bottom: 20px;
+  }
+}
+
+/* ---- phones on their side: give the page the height back ---- */
+@media (max-height: 500px) {
+  .audioBar,
+  .songDetails {
+    display: none;
+  }
+
+  .audioBarContainer {
+    height: 62px;
+    background: #000;
+    border-top: 1px solid rgba(81, 223, 255, 0.5);
+  }
+
+  #audioPlayerWrapper {
+    position: static;
+    height: auto;
+    margin: 0;
+  }
+
+  .rhap_container {
+    margin: 0;
+    padding: 4px 12px;
+  }
+
+  .mainFrontPageContent {
+    padding-bottom: 80px;
+  }
+
+  #signupFormContainer,
+  #loginFormContainer,
+  #newSongFormContainer {
+    bottom: 62px;
+  }
+}
+
+/* ---- forms on the song card never exceed the card ---- */
+.songCard #editFormDiv {
+  width: 100%;
+  min-width: 0;
+}
+
+.songCard #editForm,
+.songCard #commentForm {
+  width: 100%;
+  min-width: 0;
+}
+
+.songCard #editForm input[type='file'] {
+  max-width: 100%;
+}
