@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { useParams } from 'react-router-dom';
+import { useParams, useHistory } from 'react-router-dom';
 
 import PlayButton from '../PlayButton';
 import EditSongForm from '../EditSongForm';
@@ -17,12 +17,16 @@ import { PlaylistPlus } from '../Playlist';
 
 
 import './SongDetail.css';
+import SongModal from './SongModal';
+import { editionOf } from '../SongBlade/edition';
 
-const SongDetail = ({ isLoaded, setUploading, uploading, display, setType }) => {
+const SongDetail = ({ closeTo, isLoaded, setUploading, uploading, display, setType }) => {
+  const history = useHistory();
   const sessionUser = useSelector(state => state.session.user);
   const dispatch = useDispatch();
   const { songId } = useParams();
   const song = useSelector(state => state.song[songId]);
+  const allSongs = useSelector(state => state.song);
   // const hearts = song.Hearts;
   // const heartsList = hearts.heartList;
 
@@ -98,84 +102,75 @@ const SongDetail = ({ isLoaded, setUploading, uploading, display, setType }) => 
     //   hearted = false;
     // }
 
-  if (!currentSong) {
-    return null;
-  }
-
-  // converts image link to work with google drive hosting
-  // let imageLink = song.imageUrl;
-  // if (song && song.imageUrl.startsWith('https://drive.google.com')) {
-  //   imageLink = 'https://drive.google.com/uc?export=download&id=' + song.imageUrl.split('/')[5];
-  // }
-
-  if (!loaded) {
-    return (
-        <div>Loading</div>
-    )
-  };
+  const edition = editionOf(Number(songId));
+  // art of the card showing inside the wrapper
+  const others = Object.values(allSongs).filter(s => s?.imageUrl && s.id !== Number(songId));
+  const inside = others[Number(songId) % (others.length || 1)]?.imageUrl;
+  const close = () => history.push(closeTo);
+  const ready = currentSong && loaded;
 
   return (
-    <div id='mainSongDetailContent'>
-      <div id='songDetailBlade'>
-      <div className='imagePlay' style={{
-          backgroundImage: `url(${image})`,
-          backgroundPosition: 'center',
-          backgroundSize: 'cover',
-          backgroundRepeat: 'no-repeat'
-        }}>
-          <div className='spacerDiv'></div>
-          {/* <div className='mainPlayButtonDiv'>
-            <PlayButton target={song.id}/>
-          </div> */}
-            <div className='heartContainerPush'>
-              <PlaylistPlus songId={song.id} />
-              <div className='heartContainerFront'>
-              <HeartForm target={currentSong} sessionUserId={sessionUserId} trigger ={setHearted}/>
-              </div>
+    <SongModal edition={edition} inside={inside} onClose={close}>
+      {!ready && <div className='cardLoading'>Opening pack...</div>}
+      {ready &&
+      <article className={`songCard edition${edition}`} data-foil='border' data-foil-width='9' data-foil-layer='modal-front'>
+        <header className='cardHead'>
+          {isLoaded &&
+          <>
+            <h2 id='songTitle' data-foil='text' data-foil-layer='modal-front'>{currentSong.title}</h2>
+            {currentSong.User &&
+              <div id='songArtist'>{currentSong.User.username}</div>
+            }
+          </>
+          }
+        </header>
+
+        <div className='cardArt' role='img' aria-label={`Artwork for ${currentSong.title}`}
+          data-foil='fill overlay' data-amount='0.4' data-foil-layer='modal-front'
+          style={{ backgroundImage: `url(${image})` }} />
+
+        <div className='cardActions'>
+          <PlayButton target={currentSong.id}/>
+          <div className='heartContainerPush'>
+            <PlaylistPlus songId={currentSong.id} />
+            <div className='heartContainerFront'>
+              <HeartForm target={currentSong} sessionUserId={sessionUserId} trigger={setHearted}/>
             </div>
           </div>
-          <div id='titleArtistPlay'>
-            <PlayButton target={currentSong.id}/>
-            <div id='titleArtist'>
-              {isLoaded &&
-              <>
-                <div id='songTitle'>{currentSong.title}</div>
-                {currentSong.User &&
-                  <div id='songArtist'>{currentSong.User.username}</div>
-                }
-              </>
-              }
-          </div>
         </div>
-        { sessionUserId === song.userId && currentSong &&
+
+        { sessionUserId === currentSong.userId &&
         <>
           <div id='editDeleteDiv'>
             <button onClick={() => {
               setShowEditForm(!showEditForm)
               setShowDeleteForm(false)
               }} id='editSongButton'>Edit Song</button>
+
             <button onClick={() => {
               setShowDeleteForm(!showDeleteForm)
               setShowEditForm(false)
               }} id='deleteSongButton'>Delete Song</button>
           </div>
-            {showEditForm &&
-            <EditSongForm currentSong={currentSong} trigger={setShowEditForm} rerender={setRerender} setUploading={setUploading} uploading={uploading} display={display} setType={setType} />
-            }
-            {showDeleteForm &&
-            <DeleteSong currentSong={currentSong} trigger={setShowDeleteForm}/>
-            }
+          {showEditForm &&
+          <EditSongForm currentSong={currentSong} trigger={setShowEditForm} rerender={setRerender} setUploading={setUploading} uploading={uploading} display={display} setType={setType} />
+          }
+          {showDeleteForm &&
+          <DeleteSong currentSong={currentSong} trigger={setShowDeleteForm}/>
+          }
         </>
         }
+
         {sessionUser ?
         <CommentForm currentSong={currentSong}/> :
         <LoginFormModalButton displayText='Leave Comment' warning='Please Log In to Leave a Comment' passId='commentLoginButton'/>
         }
-        <CommentDisplay />
-      </div>
-    </div>
-  )
 
+        <CommentDisplay />
+      </article>
+      }
+    </SongModal>
+  )
 }
 
 export default SongDetail;

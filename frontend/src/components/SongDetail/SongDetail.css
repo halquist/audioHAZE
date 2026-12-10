@@ -1,66 +1,252 @@
-#mainSongDetailContent {
-  overflow: auto;
+/* A song is a card pulled from a torn pack, laid over the page. */
+#songModal {
+  --pack-w: min(500px, calc(100vw - 16px));
+  position: fixed;
+  inset: 0;
+  z-index: 99; /* over the page and nav, under the player */
+  outline: none;
+}
+
+/* the nav would otherwise sit above the modal */
+body:has(#songModal) .navBar {
+  z-index: 1;
+}
+
+/* a log in box opened from the card goes over it */
+body:has(#songModal) #modal {
+  z-index: 110;
+}
+
+.songBackdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 2, 10, 0.88);
+  backdrop-filter: blur(5px);
+}
+
+.songCanvasHolder {
+  display: contents;
+}
+
+.songCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+
+.songCanvasFront {
+  mix-blend-mode: screen;
+}
+
+.tornPack {
+  position: absolute;
+  left: calc(50% - var(--pack-w) / 2);
+  width: var(--pack-w);
+  pointer-events: none;
+}
+
+.tornPack {
+  top: 14px;
+  bottom: 88px;
+}
+
+/* reaches past the pack's right edge (FLAP_SPREAD in pack.js) */
+.tornFlap {
+  width: calc(var(--pack-w) * 1.12);
+}
+
+
+/* the cards still in there: as big as the wrapper holds, fanned a little */
+.tornCards i {
+  --ink: #07060b;
+  --accent: #ff2fa0;
+  position: absolute;
+  left: calc(50% - var(--pack-w) * 0.45);
+  width: calc(var(--pack-w) * 0.9);
+  height: calc(var(--pack-w) * 1.3);
+  box-sizing: border-box;
+  border: 8px solid #c9c9d6;
+  border-radius: 18px;
+  background: var(--ink);
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.6), inset 0 0 0 3px var(--accent);
+}
+
+.tornCards i:nth-child(1) { top: 32px; transform: translateX(-6px) rotate(-3.2deg); }
+.tornCards i:nth-child(2) { top: 40px; transform: translateX(7px) rotate(2.6deg); }
+.tornCards i:nth-child(3) { top: 54px; transform: rotate(-0.8deg); }
+
+/* the face of the front one */
+.tornCards i:nth-child(3)::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 4px;
+  background: var(--art, none) center / cover;
+}
+
+.tornCards .edition1 { --ink: #081440; --accent: #55e6ff; }
+.tornCards .edition2 { --ink: #3b0716; --accent: #ffcf6b; }
+.tornCards .edition3 { --ink: #032a22; --accent: #3dffb8; }
+.tornCards .edition4 { --ink: #26084a; --accent: #d8a8ff; }
+/* flat silver until the foil is drawn */
+#songModal:not(.foil-modal-back-ready) .tornPack {
+  background: #85859a;
+  border-radius: 8px;
+  top: calc(var(--pack-w) * 0.4);
+}
+
+#songModal:not(.foil-modal-back-ready) .tornFlap {
+  display: none;
+}
+
+.cardScroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.cardHolder {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
-  height: 100%;
-  width: 100%;
-  margin-top: 80px;
+  padding: calc(var(--pack-w) * 0.112 + 24px) 0 150px; /* just under the top seal */
+  min-height: 100%;
+  box-sizing: border-box;
 }
 
-#songDetailBlade {
-  border: 1px solid rgba(255, 0, 98, 0.705);
-  box-shadow: inset 0px 0px 10px rgb(255, 0, 98);
-  border-radius: 3px;
-  background-color: rgba(0, 0, 0, 0.97);
+.songCard {
+  --ink: #07060b;
+  --accent: #ff2fa0;
+  position: relative;
+  box-sizing: border-box;
+  width: calc(var(--pack-w) - 26px);
+  flex: none;
+  padding: 22px 24px 24px;
+  border-radius: 20px;
+  background: var(--ink);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75), inset 0 0 0 9px #a9a9ba;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
   align-items: center;
-  width: 100%;
-  max-width: 800px;
-  /* min-width: 490px; */
-  margin-bottom: 20px;
-  padding: 20px;
-  height: max-content;
-  margin-bottom: 80px;
+  color: white;
 }
 
-#titleArtistPlay {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-direction: row;
-  width: 80%;
-
+#songModal.foil-modal-ready .songCard {
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75), inset 0 0 0 9px #5c5c6e;
 }
 
-#titleArtist {
-  width: fit-content;
+/* each card is the complement of the colour printed on its pack */
+.songCard.edition0 { --ink: #6d0f47; --accent: #ffb3da; } /* on black: hot pink */
+.songCard.edition1 { --ink: #6b3a04; --accent: #ffd08a; } /* on navy: amber */
+.songCard.edition2 { --ink: #064a46; --accent: #7ff5e6; } /* on oxblood: teal */
+.songCard.edition3 { --ink: #660d3a; --accent: #ffa8cd; } /* on emerald: rose */
+.songCard.edition4 { --ink: #544804; --accent: #ffe566; } /* on violet: gold */
+
+.cardHead {
+  align-self: stretch;
+  text-align: center;
+  padding: 4px 4px 12px;
 }
 
 #songTitle {
+  margin: 0 0 4px;
   color: white;
-  font-size: 2em;
-  width: fit-content;
-  width: 100%;
+  font-size: 1.7em;
+  font-weight: 900;
+  line-height: 1.15;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
+
+.songCard.edition1 #songTitle { font-family: 'Orbitron', sans-serif; font-weight: 800; font-size: 1.45em; }
+.songCard.edition2 #songTitle { font-family: 'Playfair Display', serif; font-style: italic; text-transform: none; }
+.songCard.edition3 #songTitle { font-family: 'Bungee', sans-serif; font-weight: 400; font-size: 1.45em; }
+.songCard.edition4 #songTitle { font-family: 'Righteous', sans-serif; font-weight: 400; }
 
 #songArtist {
-  color: rgb(110, 185, 255);
-  font-size: 1em;
-  width: 100%;
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 0.85em;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
 }
 
-.imagePlay {
-  box-shadow: 0px 0px 10px rgb(255, 0, 98);
+.cardArt {
+  align-self: stretch;
+  /* square where there is room, cropped on short screens so it shows whole */
+  height: clamp(220px, calc(100vh - var(--pack-w) * 0.112 - 290px), calc(var(--pack-w) - 74px));
+  flex: none;
+  border-radius: 8px;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.cardActions {
+  align-self: stretch;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0 4px;
+}
+
+.cardActions .heartContainerPush {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+.cardActions .playButtonForm {
+  min-height: 0;
+  padding: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+}
+
+.cardActions .playButton {
+  height: 64px;
+  width: auto;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+
+.cardActions .chromePlayButton {
+  width: 56px !important;
+  height: 56px !important;
+}
+
+.songCard #commentContainer {
+  box-sizing: border-box;
+  align-self: stretch;
+  width: auto;
+  min-width: 0;
+  border-color: var(--accent);
+  box-shadow: none;
+}
+
+.songCard .oneCommentContainer {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 5px 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.songCard #editFormDiv,
+.songCard #editForm {
+  box-sizing: border-box;
+  max-width: 100%;
 }
 
 #commentLoginButton {
   margin-top: 10px;
   margin-bottom: 0px;
-  z-index: 1;
   padding: 5px 10px;
   border: none;
   border-radius: 5px;
@@ -86,8 +272,31 @@
   font-size: 1.5em;
 }
 
-.spacerDiv {
-  height: 200px;
-  pointer-events: none;
-  /* margin-top: 10px; */
+.cardLoading {
+  margin-top: 20vh;
+  color: white;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.songClose {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(0, 0, 0, 0.75);
+  color: white;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.songClose:hover,
+.songClose:focus-visible {
+  background: rgb(255, 0, 98);
 }

@@ -1,0 +1,235 @@
+.foilCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 101; /* just above the nav bar */
+  mix-blend-mode: screen;
+}
+
+/* behind the page content, above the body's background picture */
+.foilCanvasBack {
+  z-index: -1;
+  mix-blend-mode: normal;
+}
+
+body {
+  isolation: isolate;
+}
+
+/* carousels: no panel, just a row of foil card packs */
+.outerFrontPageContainer {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  width: 92vw;
+  padding: 0;
+}
+
+.outerFrontPageContainer .displayTitle {
+  padding-left: 60px;
+  font-weight: 900;
+}
+
+/* a gutter each side so the arrows sit beyond the cards */
+.bladeChannelWrapper {
+  padding: 0 60px;
+}
+
+.innerFrontPageContainer {
+  padding: 12px 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+}
+
+/* plain silver until the foil is drawn */
+.outerFrontPageContainer .songBlade {
+  background: #b9b9c4;
+  width: 250px;
+  height: 344px;
+  margin: 0;
+  padding: 0;
+}
+
+html.foil-back-ready .outerFrontPageContainer .songBlade {
+  background: transparent;
+}
+
+/* print on the filled body of the pack: edge to edge, seals left bare */
+.outerFrontPageContainer .songBlade .bladeContent {
+  position: relative;
+  width: 250px;
+  height: 260px; /* centred: the same 42px of foil above and below */
+  margin: 0;
+  background: var(--ink);
+}
+
+/* the film curving away at the sides */
+.outerFrontPageContainer .songBlade .bladeContent::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.55), transparent 8%, rgba(255, 255, 255, 0.14) 13%, transparent 21%,
+      transparent 82%, rgba(255, 255, 255, 0.08) 89%, rgba(0, 0, 0, 0.6));
+}
+
+.outerFrontPageContainer .songBlade .imagePlay {
+  position: absolute;
+  top: 10px;
+  left: 17px;
+  width: 216px;
+  height: 240px;
+  margin: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+/* buttons and heart sit at the top, clear of a title that grows upwards */
+.outerFrontPageContainer .songBlade .heartContainerPush {
+  order: -1;
+  margin: 0;
+  padding: 6px 6px 0;
+}
+
+.outerFrontPageContainer .songBlade .mainPlayButtonDiv {
+  flex: 1;
+  min-height: 0;
+  padding: 0 0 36px;
+}
+
+.outerFrontPageContainer .songBlade .packTitle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 7px 17px 9px;
+  background: var(--ink);
+  text-align: center;
+}
+
+.outerFrontPageContainer .songBlade .primary-text {
+  color: white;
+  font-weight: 900;
+  font-size: 1em;
+  line-height: 1.15;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  padding: 0 0 5px;
+}
+
+.outerFrontPageContainer .songBlade .secondary-text {
+  align-self: stretch;
+  color: white;
+  background: #ff2fa0;
+  font-weight: 800;
+  font-size: 0.75em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 3px 6px;
+}
+
+/* ---- collector's editions: ink, lettering and artist plate ---- */
+.songBlade { --ink: #07060b; }
+
+.outerFrontPageContainer .songBlade .packTitle::before {
+  font: 800 8px/1 'Montserrat', sans-serif;
+  letter-spacing: 0.32em;
+  color: rgba(255, 255, 255, 0.7);
+  margin-bottom: 5px;
+}
+
+/* 0: original run - black, pink band */
+.songBlade.edition0 .packTitle::before { content: 'SERIES ONE'; }
+
+/* 1: midnight - cyan rules, techno capitals */
+.songBlade.edition1 { --ink: #081440; }
+.songBlade.edition1 .packTitle::before { content: 'NIGHT DRIVE // 02'; color: #55e6ff; }
+.outerFrontPageContainer .songBlade.edition1 .primary-text {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 800;
+  font-size: 0.9em;
+}
+.outerFrontPageContainer .songBlade.edition1 .secondary-text {
+  background: transparent;
+  border-top: 2px solid #55e6ff;
+  border-bottom: 2px solid #55e6ff;
+  letter-spacing: 0.3em;
+}
+
+/* 2: collector's reserve - oxblood, italic serif, gold */
+.songBlade.edition2 { --ink: #3b0716; }
+.songBlade.edition2 .packTitle::before { content: '\2726  RESERVE  \2726'; color: #ffcf6b; }
+.outerFrontPageContainer .songBlade.edition2 .primary-text {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 1.15em;
+  text-transform: none;
+}
+.outerFrontPageContainer .songBlade.edition2 .secondary-text {
+  align-self: center;
+  background: transparent;
+  border: 1px solid #ffcf6b;
+  border-radius: 20px;
+  padding: 3px 14px;
+}
+
+/* 3: arcade - emerald, chunky display face, mint tab */
+.songBlade.edition3 { --ink: #032a22; }
+.songBlade.edition3 .packTitle::before { content: 'ARCADE PACK'; color: #3dffb8; }
+.outerFrontPageContainer .songBlade.edition3 .primary-text {
+  font-family: 'Bungee', sans-serif;
+  font-weight: 400;
+  font-size: 0.92em;
+}
+.outerFrontPageContainer .songBlade.edition3 .secondary-text {
+  background: #087a5c;
+  border-left: 8px solid #3dffb8;
+  border-right: 8px solid #3dffb8;
+}
+
+/* 4: ultraviolet - violet, retro script capitals, striped plate */
+.songBlade.edition4 { --ink: #26084a; }
+.songBlade.edition4 .packTitle::before { content: 'ULTRAVIOLET EDITION'; color: #d8a8ff; }
+.outerFrontPageContainer .songBlade.edition4 .primary-text {
+  font-family: 'Righteous', sans-serif;
+  font-weight: 400;
+  font-size: 1.1em;
+  letter-spacing: 0.04em;
+}
+.outerFrontPageContainer .songBlade.edition4 .secondary-text {
+  background: repeating-linear-gradient(115deg, #7a2cd0 0 7px, #5b1ca6 7px 14px);
+}
+
+/* The DOM copy stays for layout, clicks and screen readers; the canvas draws it. */
+html.foil-ready:not(:has(#modal, #songModal)) [data-foil~="text"]:not([data-foil-layer]) {
+  color: transparent !important;
+  text-shadow: none !important;
+}
+
+html.foil-ready:not(:has(#modal, #songModal)) [data-foil~="svg"]:not([data-foil-layer]) {
+  opacity: 0;
+}
+
+html.foil-ready:not(:has(#modal, #songModal)) .navFoilLine {
+  background: transparent;
+}
+
+html:not(:has(#modal)) #songModal.foil-modal-ready [data-foil~="text"] {
+  color: transparent !important;
+  text-shadow: none !important;
+}
+
+.navFoilLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgb(255, 0, 98);
+}

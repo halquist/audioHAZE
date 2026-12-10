@@ -51,7 +51,7 @@ const SongBladeChannel = ({ title, themeList, isLoaded, sessionUserId, trigger }
 
   return (
       <div className='outerFrontPageContainer'>
-        <div className='displayTitle'>{title}</div>
+        <div className='displayTitle' data-foil='text'>{title}</div>
         <div className='bladeChannelWrapper'>
           <button 
             className={`scrollArrow scrollArrowLeft ${!canScrollLeft ? 'hidden' : ''}`}
@@ -62,7 +62,13 @@ const SongBladeChannel = ({ title, themeList, isLoaded, sessionUserId, trigger }
               <polyline points="15 18 9 12 15 6"></polyline>
             </svg>
           </button>
-          <div className='innerFrontPageContainer' ref={scrollRef}>
+          <div
+            className='innerFrontPageContainer'
+            ref={scrollRef}
+            data-fade-left={canScrollLeft ? 56 : 0}
+            data-fade-right={canScrollRight ? 56 : 0}
+            style={{ '--fade-left': canScrollLeft ? '56px' : '0px', '--fade-right': canScrollRight ? '56px' : '0px' }}
+          >
             {isLoaded &&
             themeList.map((song) => {
                 return (

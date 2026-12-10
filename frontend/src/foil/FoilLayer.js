@@ -1,0 +1,170 @@
+import * as THREE from 'three';
+import { rasterize, traceSvg } from './masks.js';
+import { createFoilMaterial } from './material.js';
+
+const quad = new THREE.PlaneGeometry(1, 1);
+
+function canvasTexture(canvas) {
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.NoColorSpace; // masks are data, not colour
+  t.minFilter = THREE.LinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = false;
+  return t;
+}
+
+const signature = (el) => {
+  const r = el.getBoundingClientRect();
+  const text = el.dataset.foil.includes('text') ? el.textContent : '';
+  return [el.dataset.foil, Math.round(r.width), Math.round(r.height), text].join('|');
+};
+
+/**
+ * Mirrors every [data-foil] element in the DOM as a textured quad in an
+ * orthographic, pixel-space scene. Quads are re-positioned from the live
+ * element rects every frame, so scroll and layout changes stay in sync.
+ */
+export class FoilLayer {
+  constructor(scene, globals, selector = '[data-foil]') {
+    this.selector = selector;
+    this.scene = scene;
+    this.globals = globals;
+    this.items = [];
+    this.maskScale = 2;
+    this.fast = null; // FastPipeline when the optimised shader is selected
+  }
+
+  /** Bring the quads in line with the [data-foil] elements now on the page. */
+  sync() {
+    const found = new Set(document.querySelectorAll(this.selector));
+    for (const item of [...this.items]) {
+      if (!found.has(item.el) || item.key !== signature(item.el)) this.remove(item);
+    }
+    const have = new Set(this.items.map((item) => item.el));
+    for (const el of found) {
+      if (have.has(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      this.add(el);
+    }
+  }
+
+  add(el) {
+    const modes = el.dataset.foil.split(/\s+/);
+    let svgImage = null;
+    if (modes.includes('svg')) {
+      const key = signature(el);
+      if (el.foilTrace?.key !== key) {
+        const trace = { key, image: null };
+        el.foilTrace = trace;
+        traceSvg(el).then((image) => { trace.image = image; }).catch(() => {});
+      }
+      svgImage = el.foilTrace.image;
+      if (!svgImage) return; // picked up by a later sync
+    }
+    const r = rasterize(el, modes, this.maskScale, svgImage);
+    const mask = canvasTexture(r.coverage);
+    const height = canvasTexture(r.height);
+    // "overlay": only the foil's light, which the canvas screens over the DOM
+    // underneath. Same as compositing over a black picture.
+    let image = null;
+    if (modes.includes('overlay')) {
+      image = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+      image.needsUpdate = true;
+    }
+    this.count = (this.count || 0) + 1;
+    const options = {
+      image,
+      mask,
+      height,
+      relief: r.relief && canvasTexture(r.relief),
+      reliefSign: r.reliefSign,
+      reliefWidth: r.reliefWidth,
+      reliefSelf: r.reliefSelf,
+      texel: new THREE.Vector2(1 / r.coverage.width, 1 / r.coverage.height),
+      quadSize: new THREE.Vector2(r.quadW, r.quadH),
+      seed: (this.count * 0.618034) % 1,
+      finish: el.dataset.finish || 'foil',
+      filmOffset: parseFloat(el.dataset.film || '0'),
+    };
+    const material = this.fast ? this.fast.createMaterial(options) : createFoilMaterial(this.globals, options);
+    material.uniforms.uClip = { value: new THREE.Vector4(0, 0, 1e5, 1e5) };
+    material.uniforms.uFade = { value: new THREE.Vector2() };
+    material.uniforms.uBar = { value: new THREE.Vector2() };
+    const ink = el.dataset.ink;
+    material.uniforms.uInk = {
+      value: ink
+        ? new THREE.Vector4(...[1, 3, 5].map((i) => parseInt(ink.slice(i, i + 2), 16) / 255), 1)
+        : new THREE.Vector4(0, 0, 0, 0), // Vector4() alone has w = 1
+    };
+    material.uniforms.uInkSpan = { value: new THREE.Vector2() };
+    material.uniforms.uAmount = { value: parseFloat(el.dataset.amount || '1') };
+    const mesh = new THREE.Mesh(quad, material);
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    // the art overlay goes under the foil buttons and hearts on the same card
+    if (image) mesh.renderOrder = -1;
+    this.scene.add(mesh);
+    this.items.push({ el, mesh, quadW: r.quadW, quadH: r.quadH, key: signature(el) });
+  }
+
+  remove(item) {
+    const { mesh } = item;
+    this.fast?.release(item);
+    this.scene.remove(mesh);
+    const u = mesh.material.uniforms;
+    for (const name of ['uMask', 'uImage', 'uHeight', 'uRelief']) u[name].value?.dispose();
+    mesh.material.dispose();
+    this.items.splice(this.items.indexOf(item), 1);
+  }
+
+  clear() {
+    for (const item of [...this.items]) this.remove(item);
+  }
+
+  /** Place each quad over its element, clipped like the element itself. */
+  update(viewW, viewH, behind = false) {
+    const nav = document.querySelector('.navBar')?.getBoundingClientRect();
+    const bar = document.querySelector('svg#audioBar')?.getBoundingClientRect();
+    const menu = document.querySelector('.profile-dropdown')?.getBoundingClientRect();
+    for (const item of this.items) {
+      const r = item.el.getBoundingClientRect();
+      // the nav and player are fixed chrome; everything else scrolls under them
+      const chrome = behind || item.el.closest('.navBar, .audioBarContainer, #songModal');
+      let left = 0;
+      let right = viewW;
+      let top = chrome || !nav ? 0 : nav.bottom;
+      let bottom = viewH;
+      const under = !chrome && bar;
+      item.mesh.material.uniforms.uBar.value.set(under ? bar.left + bar.width / 2 : 0, under ? bar.top : 0);
+      let fadeLeft = 0;
+      let fadeRight = 0;
+      for (let p = item.el.parentElement; p && p !== document.body; p = p.parentElement) {
+        if (p.dataset.fadeLeft) fadeLeft = Number(p.dataset.fadeLeft);
+        if (p.dataset.fadeRight) fadeRight = Number(p.dataset.fadeRight);
+        if (getComputedStyle(p).overflowX === 'visible') continue;
+        const c = p.getBoundingClientRect();
+        left = Math.max(left, c.left);
+        right = Math.min(right, c.right);
+        top = Math.max(top, c.top);
+        bottom = Math.min(bottom, c.bottom);
+      }
+      // the sheen on a cover stops where its pack's title is printed over it
+      if (item.mesh.renderOrder < 0) {
+        const title = item.el.parentElement.querySelector('.packTitle');
+        if (title) bottom = Math.min(bottom, title.getBoundingClientRect().top);
+      }
+      const underMenu = menu && !chrome
+        && r.left < menu.right && r.right > menu.left && r.top < menu.bottom && r.bottom > menu.top;
+      const visible = !underMenu && r.bottom > top && r.top < bottom && r.right > left && r.left < right;
+      item.mesh.visible = visible;
+      if (!visible) continue;
+      const seal = r.width * 0.168; // foil left bare at each end, as on the front page packs
+      item.mesh.material.uniforms.uInkSpan.value.set(r.top + seal, r.bottom - seal);
+      item.mesh.position.set(r.left + r.width / 2, -(r.top + r.height / 2), 0);
+      item.mesh.scale.set(item.quadW, item.quadH, 1);
+      item.mesh.material.uniforms.uClip.value.set(left, top, right, bottom);
+      item.mesh.material.uniforms.uFade.value.set(fadeLeft, fadeRight);
+    }
+  }
+}

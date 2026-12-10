@@ -26,6 +26,7 @@ function Navigation({ isLoaded }){
 
   return (
     <div className='navBar'>
+      <div className='navFoilLine' data-foil='fill' />
       <NavLink exact to="/" className='iconLink'>
         <Icon />
       </NavLink>

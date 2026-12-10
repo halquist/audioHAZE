@@ -6,7 +6,7 @@ const Icon = () => {
 
   return (
     <div id='navLogoDiv'>
-      <svg version="1.1" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
+      <svg data-foil='svg' version="1.1" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
       width="50" height="50" viewBox="-8 -10 150 150" id='logo'
       >
       <g>
@@ -76,7 +76,7 @@ const Icon = () => {
         </g>
       </g>
       </svg>
-      <svg version="1.1" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
+      <svg data-foil='svg' version="1.1" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
       width="130" height="50" viewBox="250 0 110 130"
       >
       <g id="Layer_4_copy_2">

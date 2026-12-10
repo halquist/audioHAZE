@@ -15,7 +15,7 @@ const PlayButton = (target) => {
   return (
     <form onSubmit={handleSubmit} className='playButtonForm'>
       <button type='submit' className='playButton'>
-        <svg version="1.1" className="chromePlayButton" xmlns="http://www.w3.org/2000/svg" x="0px"
+        <svg version="1.1" className="chromePlayButton" data-foil={target.foil ? "svg" : undefined} xmlns="http://www.w3.org/2000/svg" x="0px"
          y="0px" width="80px" height="80px" viewBox="0 0 100 100" enableBackground="new 0 0 100 100">
           <g>
             <linearGradient id="SVGID_1_1" gradientUnits="userSpaceOnUse" x1="69.1084" y1="0" x2="69.1084" y2="46.9248">

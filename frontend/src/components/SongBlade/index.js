@@ -8,6 +8,11 @@ import HeartForm from '../HeartForm';
 import { PlaylistPlus } from '../Playlist';
 
 import './SongBlade.css';
+import { editionOf } from './edition';
+import { labelClip } from '../../foil/pack';
+
+// must match the pack's size in foil.css
+const LABEL_CLIP = labelClip(250, 316);
 
 const SongBlade = ({song, sessionUserId, trigger}) => {
   // console.log('songblade pass', songPass)
@@ -20,6 +25,11 @@ const SongBlade = ({song, sessionUserId, trigger}) => {
 
   const dispatch = useDispatch();
 
+  // the play button turns to foil under the pointer
+  const [hovered, setHovered] = useState(false);
+  // which collector's edition this song's pack belongs to (stable per song)
+  const edition = editionOf(song.id);
+
   // converts google drive links to work for direct access
   // let imageLink = '';
   // if (song && song.imageUrl.startsWith('https://drive.google.com')) {
@@ -28,9 +38,12 @@ const SongBlade = ({song, sessionUserId, trigger}) => {
 
 
   return (
-    <div className='songBlade'>
-      <div className='bladeContent'>
-        <div className='imagePlay' style={{
+    <div className={`songBlade edition${edition}`} data-pack={edition} data-foil='pack' data-foil-layer='back'>
+      <div className='bladeContent' style={{ clipPath: LABEL_CLIP }}>
+        <div className='imagePlay'
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          style={{
           backgroundImage: `url(${image})`,
           backgroundPosition: 'center',
           backgroundSize: 'cover',
@@ -38,7 +51,7 @@ const SongBlade = ({song, sessionUserId, trigger}) => {
         }}>
           {/* <div className='spacerDiv'></div> */}
           <div className='mainPlayButtonDiv'>
-            <PlayButton target={song.id}/>
+            <PlayButton target={song.id} foil={hovered}/>
           </div>
             <div className='heartContainerPush'>
               <PlaylistPlus songId={song.id} />
@@ -47,9 +60,9 @@ const SongBlade = ({song, sessionUserId, trigger}) => {
               </div>
             </div>
         </div>
-        <NavLink to={`/songs/${song.id}`}>
-          <div className="primary-text truncate">{song.title}</div>
-          <div className="secondary-text truncate">{song.User.username}</div>
+        <NavLink to={`/songs/${song.id}`} className='packTitle'>
+          <div className="primary-text" data-foil="text">{song.title}</div>
+          <div className="secondary-text" data-foil="text">{song.User.username}</div>
         </NavLink>
       </div>
   </div>

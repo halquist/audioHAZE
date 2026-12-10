@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useDispatch } from 'react-redux';
-import { Route, Switch } from 'react-router-dom';
+import { Route, Switch, useLocation, matchPath } from 'react-router-dom';
 
 import FrontPage from './components/FrontPage'
 import LoginFormPage from './components/LoginFormPage';
@@ -13,6 +13,7 @@ import AudioBar from './components/AudioBar';
 import Uploading from './components/UploadNewSongFormPage/Uploading';
 import DoneUploading from './components/UploadNewSongFormPage/DoneUploading';
 import HomeLoad from './components/HomeLoad';
+import FoilStage from './foil/FoilStage';
 
 import * as sessionActions from './store/session';
 import { getSongs } from './store/song';
@@ -24,6 +25,11 @@ function App() {
   const [uploading, setUploading] = useState(false);
   const [display, setDisplay] = useState('');
   const [type, setType] = useState('new');
+  // a song opens as a modal over whichever page was showing
+  const location = useLocation();
+  const songOpen = Boolean(matchPath(location.pathname, { path: '/songs/:songId' }));
+  const behind = useRef({ pathname: '/' });
+  if (!songOpen) behind.current = location;
 
   useEffect(() => {
     dispatch(sessionActions.restoreUser()).then(() => setIsLoaded(true));
@@ -31,6 +37,7 @@ function App() {
 
   return (
     <>
+      <FoilStage />
       <Navigation isLoaded={isLoaded} />
       {uploading &&
         <Uploading display={display} trigger={setDisplay} uploading={setUploading} />
@@ -40,7 +47,7 @@ function App() {
       }
       {/* <HomeLoad /> */}
       {isLoaded && (
-        <Switch>
+        <Switch location={songOpen ? behind.current : location}>
         <Route path='/' exact={true}>
           <FrontPage isLoaded={isLoaded} />
         </Route>
@@ -53,13 +60,16 @@ function App() {
         <Route path='/newSong'>
           <NewSongFormPage setUploading={setUploading} uploading={uploading} display={setDisplay} setType={setType} />
         </Route>
-        <Route path='/songs/:songId'>
-          <SongDetail isLoaded={isLoaded} setUploading={setUploading} uploading={uploading} display={setDisplay} setType={setType} />
-        </Route>
         <Route path='/pyramid'>
           <LazerGrid />
         </Route>
       </Switch>
+      )}
+      {isLoaded && (
+        <Route path='/songs/:songId' render={({ match }) => (
+          <SongDetail key={match.params.songId} closeTo={behind.current.pathname}
+            isLoaded={isLoaded} setUploading={setUploading} uploading={uploading} display={setDisplay} setType={setType} />
+        )} />
       )}
       {isLoaded &&
         <AudioBar />
