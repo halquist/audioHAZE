@@ -239,10 +239,6 @@ form {
     visibility: hidden;
   }
 
-  /* it would sit on top of the open song */
-  body:has(#songModal) .playlistDisplayContainer {
-    display: none;
-  }
 
   /* no hover on a phone, so the edit cog is always there */
   .playlistGearIcon {

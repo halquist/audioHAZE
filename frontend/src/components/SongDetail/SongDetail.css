@@ -200,9 +200,27 @@ body:has(#songModal) #modal {
   gap: 10px;
   margin: 0;
   padding: 0;
+  width: auto; /* the front page makes this row full width, which squashed the play button */
+}
+
+/* the + sits at the right now, so its boxes open leftwards */
+.cardActions .playlistFormContainer,
+.cardActions .successMessage {
+  left: auto;
+  right: -70px;
+}
+
+.cardActions .playlistFormContainer::after {
+  left: auto;
+  right: 80px;
+}
+
+.cardActions .toolTipText {
+  display: none;
 }
 
 .cardActions .playButtonForm {
+  flex-shrink: 0;
   min-height: 0;
   padding: 0;
   width: auto;
