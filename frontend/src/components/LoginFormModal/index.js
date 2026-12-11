@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { Modal } from '../../context/Modal';
+import React from 'react';
+import { Modal, useModalSlot } from '../../context/Modal';
 import LoginForm from './LoginForm';
 
 function LoginFormModalButton({ displayText, warning, passId }) {
-  const [showModal, setShowModal] = useState(false);
+  const [showModal, setShowModal] = useModalSlot();
 
   return (
     <>

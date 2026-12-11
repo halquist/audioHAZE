@@ -1,4 +1,4 @@
-import React, { useContext, useRef, useState, useEffect } from 'react';
+import React, { useContext, useRef, useState, useEffect, useMemo } from 'react';
 import ReactDOM from 'react-dom';
 import { useHistory } from "react-router-dom";
 
@@ -10,11 +10,18 @@ export function ModalProvider({ children }) {
   const history = useHistory();
 
   const modalRef = useRef();
-  const [value, setValue] = useState();
+  const [node, setNode] = useState();
+  // only one of these is open at a time: opening another closes it
+  const [open, setOpen] = useState(null);
 
   useEffect(() => {
-    setValue(modalRef.current);
+    setNode(modalRef.current);
   }, [])
+
+  // going to another page closes it too (Sign Up from behind a login box)
+  useEffect(() => history.listen(() => setOpen(null)), [history]);
+
+  const value = useMemo(() => ({ node, open, setOpen }), [node, open]);
 
   return (
     <>
@@ -26,8 +33,20 @@ export function ModalProvider({ children }) {
   );
 }
 
+/** [open, setOpen] for one modal, sharing the slot with every other. */
+export function useModalSlot() {
+  const context = useContext(ModalContext);
+  const id = useRef({});
+  const { open, setOpen } = context || {};
+  useEffect(() => () => setOpen?.((now) => (now === id.current ? null : now)), [setOpen]);
+  return [
+    open === id.current,
+    (show) => setOpen((now) => (show ? id.current : now === id.current ? null : now)),
+  ];
+}
+
 export function Modal({ onClose, children }) {
-  const modalNode = useContext(ModalContext);
+  const modalNode = useContext(ModalContext)?.node;
   if (!modalNode) return null;
 
   return ReactDOM.createPortal(
