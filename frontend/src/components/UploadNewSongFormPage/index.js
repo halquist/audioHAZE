@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useHistory, Redirect } from "react-router-dom";
 import * as songActions from "../../store/song";
+import { oversize, showRefusal } from "../../uploadLimits";
 import Uploading from "./Uploading";
 
 import './NewSongForm.css';
@@ -25,6 +26,8 @@ const NewSongFormPage = ({ setUploading, uploading, display, setType }) => {
   // submits new song to database - if they don't specify an image a default one is used
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const tooBig = oversize(url, imageUrl);
+    if (tooBig) return setErrors([tooBig]);
     setUploading(true);
     setType('new');
     setErrors([]);
@@ -39,6 +42,7 @@ const NewSongFormPage = ({ setUploading, uploading, display, setType }) => {
           setUploading(false);
           const data = await res.json();
           if (data && data.errors) setErrors(data.errors);
+          showRefusal(res, data);
         });
         if (newSong) {
           // uploading(false);

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useDispatch} from "react-redux";
 import * as songActions from "../../store/song";
+import { oversize, showRefusal } from "../../uploadLimits";
 import Uploading from "../UploadNewSongFormPage/Uploading";
 
 import './EditSongForm.css';
@@ -16,6 +17,8 @@ const EditSongForm = ({ currentSong, trigger, rerender, setUploading, uploading,
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const tooBig = oversize(url, imageUrl);
+    if (tooBig) return setErrors([tooBig]);
     setUploading(true);
     setType('updated');
     trigger(false);
@@ -26,6 +29,7 @@ const EditSongForm = ({ currentSong, trigger, rerender, setUploading, uploading,
           setUploading(false);
           const data = await res.json();
           if (data && data.errors) setErrors(data.errors);
+          showRefusal(res, data);
         });
         if (updateSong) {
           rerender((prev) => !prev)

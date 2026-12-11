@@ -87,8 +87,8 @@ const storage = multer.memoryStorage({
 
 const singleMulterUpload = (nameOfKey) =>
   multer({ storage: storage }).single(nameOfKey);
-const multipleMulterUpload = (nameOfKey) =>
-  multer({ storage: storage }).fields(nameOfKey);
+const multipleMulterUpload = (nameOfKey, limits) =>
+  multer({ storage: storage, limits }).fields(nameOfKey);
 
 module.exports = {
   s3,

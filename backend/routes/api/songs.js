@@ -5,7 +5,8 @@ const { restoreUser, requireAuth } = require('../../utils/auth');
 const { Song, User, Heart } = require('../../db/models');
 const { check } = require('express-validator');
 const { handleValidationErrors } = require('../../utils/validation');
-const { singlePublicFileUpload, singleMulterUpload, multipleMulterUpload } = require('../../awsS3')
+const { singlePublicFileUpload, multipleMulterUpload } = require('../../awsS3')
+const { limitUpload, MAX_SONG } = require('../../utils/uploadLimits');
 
 
 const router = express.Router();
@@ -56,17 +57,23 @@ const validateSong = [
   handleValidationErrors
 ]
 
+// signed in first, so nobody else's files are read at all
+const receiveSong = [
+  requireAuth,
+  limitUpload(multipleMulterUpload([
+    {name: 'url', maxCount: 1},
+    {name: 'imageUrl', maxCount: 1}
+  ], { fileSize: MAX_SONG, files: 2, fields: 10 })),
+];
+
 // create new song
 router.post(
   '/',
-  multipleMulterUpload([
-    {name: 'url', maxCount: 1},
-    {name: 'imageUrl', maxCount: 1}
-  ]),
-  validateSong, requireAuth, restoreUser,
+  receiveSong, validateSong,
   asyncHandler( async (req, res) => {
     // console.log('req body &&&&&&&&&', req.files.url)
-    const { title, userId } = req.body;
+    const { title } = req.body;
+    const userId = req.user.id; // not whoever the form says
     // console.log('%%%%%%%%%%%%%%%%%%%%%', title, url, imageUrl)
     const s3Url = await singlePublicFileUpload(req.files.url);
     let s3ImageUrl;
@@ -91,11 +98,7 @@ router.post(
 // edit song
 router.put(
   '/',
-  multipleMulterUpload([
-    {name: 'url', maxCount: 1},
-    {name: 'imageUrl', maxCount: 1}
-  ]),
-  validateSong, requireAuth, restoreUser,
+  receiveSong, validateSong,
   asyncHandler( async (req, res) => {
     const { songId, title, userId } = req.body;
     let s3Url;
