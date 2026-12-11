@@ -90,9 +90,9 @@ body:has(#songModal) #modal {
 .tornCards .edition2 { --ink: #3b0716; --accent: #ffcf6b; }
 .tornCards .edition3 { --ink: #032a22; --accent: #3dffb8; }
 .tornCards .edition4 { --ink: #26084a; --accent: #d8a8ff; }
-/* flat silver until the foil is drawn */
+/* faked iridescence until the foil is drawn */
 #songModal:not(.foil-modal-back-ready) .tornPack {
-  background: #85859a;
+  background: var(--iri-pack);
   border-radius: 8px;
   top: calc(var(--pack-w) * 0.4);
 }

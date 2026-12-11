@@ -1,3 +1,18 @@
+:root {
+  /* Stand-in for the foil until it draws: plain CSS gradients, nothing to download.
+     Soft pastel bands on silver, close to the real material's colours. */
+  --iri-fake:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 28%,
+      rgba(255, 255, 255, 0.32) 52%, rgba(255, 255, 255, 0) 74%),
+    linear-gradient(62deg, #c4b3e6 0%, #a6d3ec 20%, #c3ead3 40%, #ecd8b6 58%, #eeb6d6 78%, #c4b3e6 100%),
+    #b9b9c4;
+  /* the same, with the crimped seals along the top and bottom of a pack */
+  --iri-pack:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.45) 0 2px, rgba(70, 70, 110, 0.2) 2px 4px) top / 100% 40px no-repeat,
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.45) 0 2px, rgba(70, 70, 110, 0.2) 2px 4px) bottom / 100% 40px no-repeat,
+    var(--iri-fake);
+}
+
 .foilCanvas {
   position: fixed;
   inset: 0;
@@ -43,18 +58,40 @@ body {
   mask-image: linear-gradient(90deg, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
 }
 
-/* plain silver until the foil is drawn */
 .outerFrontPageContainer .songBlade {
-  background: #b9b9c4;
+  position: relative;
+  background: transparent;
   width: 250px;
   height: 344px;
   margin: 0;
   padding: 0;
 }
 
-html.foil-back-ready:not(.foil-mounted) .outerFrontPageContainer .songBlade,
-.outerFrontPageContainer .songBlade[data-foil-drawn] {
-  background: transparent;
+/* faked iridescence until the foil is drawn, then it fades out over the real thing */
+.outerFrontPageContainer .songBlade::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--iri-pack);
+  opacity: 1;
+  transition: opacity 0.5s ease-out;
+}
+
+html.foil-back-ready:not(.foil-mounted) .outerFrontPageContainer .songBlade::before,
+.outerFrontPageContainer .songBlade[data-foil-drawn]::before {
+  opacity: 0;
+}
+
+/* a mounted canvas comes in softly rather than snapping on */
+.foil-mounted .songBlade > .foilMount {
+  animation: foilFadeIn 0.45s ease-out;
+}
+
+@keyframes foilFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* phones: each pack and title carries its own foil canvas (FoilLayer.mount) */
