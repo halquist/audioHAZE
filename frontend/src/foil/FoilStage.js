@@ -79,8 +79,9 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
     layer.mountable = '.playButton, .mainFrontPageContent';
     // painted once, the song page's foil needs canvases that scroll with it too
     if (still || firefox) layer.mountable += ', .tornPack, #songTitle';
-    // the film over the song page's picture is redrawn live even when 'still'
-    if (firefox) layer.mountable += ', .cardArt';
+    // the film over the song page's picture too (redrawn live even when 'still'):
+    // on the shared canvas it trails the card as the page scrolls
+    layer.mountable += ', .cardArt';
     document.documentElement.classList.add('foil-mounted');
   }
 
