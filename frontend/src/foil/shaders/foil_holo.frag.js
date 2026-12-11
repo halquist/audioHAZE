@@ -24,16 +24,33 @@ vec3 hash(vec2 p) {
   return fract((q.xxy + q.yzz) * q.zyx);
 }
 
+// smooth value noise, 0..1
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = p - i;
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash(i).x;
+  float b = hash(i + vec2(1.0, 0.0)).x;
+  float c = hash(i + vec2(0.0, 1.0)).x;
+  float d = hash(i + vec2(1.0, 1.0)).x;
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
 void main() {
   if (vWorld.x < uClip.x || vWorld.x > uClip.z || -vWorld.y < uClip.y || -vWorld.y > uClip.w) discard;
   float cov = texture2D(uMask, vUv).r;
   if (cov < 0.002) discard;
   vec2 p = vec2(vUv.x, 1.0 - vUv.y) * uQuadPx; // fixed to the card
 
-  // diagonal bands that slide with the viewing angle
-  float k = dot(p, vec2(0.6, 0.8)) / 190.0 - dot(uTilt, vec2(1.5, -1.2));
-  float band = pow(0.5 + 0.5 * cos(TAU * k), 5.0);
-  float thin = pow(0.5 + 0.5 * cos(TAU * (k + 0.36)), 24.0);
+  // diagonal bands that slide with the viewing angle, bent and uneven like
+  // pressed film: the bend is broad, with a little ripple on top
+  float bend = 0.45 * noise(p / 160.0 + 3.1) + 0.12 * noise(p / 55.0 + 9.7);
+  float k = dot(p, vec2(0.6, 0.8)) / 190.0 + bend - dot(uTilt, vec2(1.5, -1.2));
+  float soft = mix(3.0, 8.0, noise(p / 130.0 + 5.3)); // some bands wide, some narrow
+  float band = pow(0.5 + 0.5 * cos(TAU * k), soft);
+  band *= 0.45 + 0.75 * noise(vec2(k * 1.7, dot(p, vec2(-0.8, 0.6)) / 140.0)); // brighter in places
+  float thin = pow(0.5 + 0.5 * cos(TAU * (k + 0.36 + 0.08 * noise(p / 90.0 + 1.9))), 24.0);
+  thin *= noise(vec2(k * 2.3 + 4.0, dot(p, vec2(-0.8, 0.6)) / 110.0)) * 1.4;
   vec3 light = mix(vec3(0.8), hue(k * 0.9 + 0.15), 0.8) * band * 0.38 + vec3(thin * 0.22);
 
   // one diamond star to a cell, each catching the light at its own angle

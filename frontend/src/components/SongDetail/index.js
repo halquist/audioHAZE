@@ -128,7 +128,7 @@ const SongDetail = ({ closeTo, isLoaded, setUploading, uploading, display, setTy
         </header>
 
         <div className='cardArt' role='img' aria-label={`Artwork for ${currentSong.title}`}
-          data-foil='fill overlay' data-amount='0.8' data-foil-layer='modal-front'
+          data-foil='fill overlay' data-amount='0.64' data-foil-layer='modal-front'
           style={{ backgroundImage: `url("${artUrl(currentSong.id, image, 800)}")` }} />
 
         <div className='cardActions'>

@@ -70,14 +70,17 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
   const full = new URLSearchParams(window.location.search).get('shader') === 'full';
   if (!full) layer.fast = new FastPipeline(renderer, globals);
 
-  // Phones: packs and lettering on the front page get canvases of their own
-  // Play buttons always do: solid foil that has to sit on top of the artwork.
+  // Phones and Firefox: packs and lettering get canvases of their own, which the
+  // page scrolls itself. Firefox scrolls ahead of a shared canvas, which then lags
+  // behind the packs. Play buttons always do: solid foil on top of the artwork.
   layer.mountable = '.playButton';
-  const mounted = phone && copy !== 'shared'; // the page then scrolls the foil itself
+  const mounted = (phone || firefox) && copy !== 'shared';
   if (mounted) {
     layer.mountable = '.playButton, .mainFrontPageContent';
     // painted once, the song page's foil needs canvases that scroll with it too
-    if (still) layer.mountable += ', .tornPack, #songTitle'; // not the picture: see live
+    if (still || firefox) layer.mountable += ', .tornPack, #songTitle';
+    // the film over the song page's picture is redrawn live even when 'still'
+    if (firefox) layer.mountable += ', .cardArt';
     document.documentElement.classList.add('foil-mounted');
   }
 
@@ -245,7 +248,8 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
         layer.fast?.release(item); // give back its textures
         if (!layer.eager || item.litAt) continue;
       }
-      if (item.litAt && (once || (!awake && item.litAt.distanceTo(lit) <= 2.5))) continue;
+      const fixed = once && !item.mesh.material.userData.holo; // painted once
+      if (item.litAt && (fixed || (!awake && item.litAt.distanceTo(lit) <= 2.5))) continue;
       const showing = r.bottom > 0 && r.top < viewH && r.right > 0 && r.left < viewW;
       if (!item.litAt || showing) due.push(item);
       else if (!waiting || item.drawnAt < waiting.drawnAt) waiting = item;
@@ -317,7 +321,7 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
       item.mesh.visible = false;
       page.push({ item, parts, k, left, top });
       if (handOver) copyOut(); // one to a picture
-      if (still) {
+      if (still && !item.mesh.material.userData.holo) {
         addSheen(item);
         layer.fast?.release(item); // it will not be painted again
       }
@@ -379,9 +383,9 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
     light(t, dt, held);
     layer.update(viewW, viewH, back);
 
-    // 'still' only repaints for a change of layout, except where the film over the
-    // song page's picture is on this canvas: that is cheap enough to run live
-    live = layer.items.some((i) => !i.view && i.mesh.material.userData.holo);
+    // 'still' only repaints for a change of layout, except for the film over the
+    // song page's picture: that is cheap enough to run live
+    live = layer.items.some((i) => i.mesh.material.userData.holo);
     const awake = (!still || live) && isAwake(now);
     if (still) {
       for (const item of layer.items) {

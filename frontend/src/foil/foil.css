@@ -101,9 +101,15 @@ html.foil-back-ready:not(.foil-mounted) .outerFrontPageContainer .songBlade,
     transparent 57.5%, rgba(255, 255, 255, 0.2) 58.5%, transparent 59.5%);
 }
 
-/* anchors the title's canvas where foil is painted once (Firefox on phones) */
-#songModal #songTitle {
+/* anchor the title's and picture's canvases where they have them (Firefox) */
+#songModal #songTitle,
+#songModal .cardArt {
   position: relative;
+}
+
+/* the picture's film lightens it, as the shared front canvas does */
+#songModal .cardArt > .foilMount {
+  mix-blend-mode: screen;
 }
 
 .foil-mounted .songBlade .bladeContent {
