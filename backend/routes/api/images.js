@@ -25,6 +25,8 @@ const SAVED = 'resized/v1'; // change the number if the resizing changes
 const FOREVER = 'public, max-age=31536000, immutable';
 const making = new Map(); // one resize per picture, however many ask at once
 const saved = new Map(); // where in the bucket each copy is, once known
+const tried = new Map(); // when the bucket was last checked for each, if not there
+const RETRY = 10 * 60 * 1000;
 
 async function resize(url, width, file) {
   const response = await fetch(url);
@@ -41,12 +43,14 @@ async function resize(url, width, file) {
 }
 
 // Leaves the copy in the bucket or, if it cannot be saved there, in `file`.
+// A copy this server made earlier is sent up rather than made again.
 async function make(url, width, name, file) {
   const Key = `${SAVED}/${name}`;
   const address = `https://${NAME_OF_BUCKET}.s3.amazonaws.com/${Key}`;
+  tried.set(name, Date.now());
   const there = await fetch(address, { method: 'HEAD' }).catch(() => null);
   if (there?.ok) return saved.set(name, address);
-  const Body = await resize(url, width, file);
+  const Body = await fs.readFile(file).catch(() => resize(url, width, file));
   // not waited for: whoever asked can have the picture from this server meanwhile
   s3.upload({
     Bucket: NAME_OF_BUCKET,
@@ -72,13 +76,14 @@ router.get(
     const name = `${key}-${width}.webp`;
     const file = path.join(CACHE, name);
     try {
-      if (!saved.has(name)) {
-        await fs.access(file).catch(() => {
-          if (!making.has(name)) {
-            making.set(name, make(song.imageUrl, width, name, file).finally(() => making.delete(name)));
-          }
-          return making.get(name);
-        });
+      const here = await fs.access(file).then(() => true, () => false);
+      // look in the bucket again now and then, in case saving failed before
+      const due = !(Date.now() - tried.get(name) < RETRY);
+      if (!saved.has(name) && (!here || due)) {
+        if (!making.has(name)) {
+          making.set(name, make(song.imageUrl, width, name, file).finally(() => making.delete(name)));
+        }
+        await making.get(name);
       }
     } catch (error) {
       console.warn('Could not resize', song.imageUrl, error.message);
