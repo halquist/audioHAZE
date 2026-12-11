@@ -73,3 +73,24 @@ html {
   /* background-color: rgba(62, 62, 62, 0.5); */
   margin-top: 18px;
 }
+
+/* Lexend for the menus, forms and cards; the top bar uses it too. Headings and the
+   artist line stay bold, the rest is regular. Form controls don't inherit a font. */
+:is(#modal-content, #loginFormContainer, #signupFormContainer, #newSongFormContainer,
+  #editDeleteDiv, #editFormDiv, #uploadingMessage, #songModal, .profile-dropdown,
+  .playlistFormContainer) {
+  font-family: 'Lexend', 'Montserrat', sans-serif;
+}
+
+:is(#modal-content, #loginFormContainer, #signupFormContainer, #newSongFormContainer,
+  #editDeleteDiv, #editFormDiv, #uploadingMessage, #songModal, .profile-dropdown,
+  .playlistFormContainer) :is(input, button, textarea, select) {
+  font-family: inherit;
+}
+
+:is(#modal-content, #loginFormContainer, #signupFormContainer) .title {
+  font-weight: 700;
+}
+
+/* like counts on the front page cards match the detail card */
+.heartContainerPush { font-family: 'Lexend', 'Montserrat', sans-serif; }

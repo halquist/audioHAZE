@@ -31,7 +31,7 @@ function ProfileButton({ user }) {
 
   return (
     <div className='dropDownDiv'>
-      <button onClick={openMenu} id='profileButton'>
+      <button onClick={openMenu} id='profileButton' data-foil='fill' data-foil-layer='back'>
         <ProfileIcon />
       </button>
       {showMenu && (

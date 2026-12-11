@@ -73,10 +73,11 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
   // Phones and Firefox: packs and lettering get canvases of their own, which the
   // page scrolls itself. Firefox scrolls ahead of a shared canvas, which then lags
   // behind the packs. Play buttons always do: solid foil on top of the artwork.
-  layer.mountable = '.playButton';
+  // the top bar's buttons too: foil plates the page's own canvas would hide behind the bar
+  layer.mountable = '.playButton, .navBar [data-foil]';
   const mounted = (phone || firefox) && copy !== 'shared';
   if (mounted) {
-    layer.mountable = '.playButton, .mainFrontPageContent';
+    layer.mountable += ', .mainFrontPageContent';
     // painted once, the song page's foil needs canvases that scroll with it too
     if (still || firefox) layer.mountable += ', .tornPack, #songTitle';
     // the film over the song page's picture too (redrawn live even when 'still'):

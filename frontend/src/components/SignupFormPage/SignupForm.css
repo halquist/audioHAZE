@@ -43,7 +43,7 @@ form {
   align-items: center;
   width: 500px;
   min-width: 300px;
-  font-weight: bold;
+  font-weight: 400; /* the title and warnings carry the weight */
   margin-bottom: 50px;
 }
 
