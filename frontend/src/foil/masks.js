@@ -4,6 +4,7 @@
 // Both are drawn in CSS-pixel client coordinates, padded by PAD on every side so
 // the blur and edge glints have room to fall off outside the element's box.
 
+import { soft } from './soft';
 import { packPath, drawPackHeight, tornPath, drawTornHeight, strokeTear } from './pack';
 
 export const PAD = 12; // css px of padding around every element quad
@@ -137,7 +138,6 @@ export function rasterize(el, modes, scale, svgImage, blurPx = 5) {
   const hctx = height.getContext('2d');
   hctx.fillStyle = '#000'; // opaque, so the blur is stored in colour (see relief below)
   hctx.fillRect(0, 0, w, h);
-  hctx.filter = `blur(${blurPx * scale}px)`;
   let swell = coverage; // what the bevel is blurred from
   if (el.dataset.torn === 'body') {
     swell = document.createElement('canvas');
@@ -148,7 +148,7 @@ export function rasterize(el, modes, scale, svgImage, blurPx = 5) {
     sctx.setTransform(ctx.getTransform());
     strokeTear(sctx, rect.left, rect.top, rect.width);
   }
-  hctx.drawImage(swell, 0, 0);
+  soft(hctx, blurPx * scale, (g) => g.drawImage(swell, 0, 0));
 
   // Embossed lettering: [data-relief="raised"|"sunken"] on the element itself or
   // on a descendant. Its glyphs become a second, tighter height field.
@@ -169,22 +169,19 @@ export function rasterize(el, modes, scale, svgImage, blurPx = 5) {
     const rctx = relief.getContext('2d');
     // data-bevel widens the shoulders for large lettering
     reliefWidth = parseFloat(targets[0].dataset.bevel || '1');
-    rctx.filter = `blur(${RELIEF_BLUR * reliefWidth * scale}px)`;
     if (el.matches('[data-relief]')) {
-      rctx.drawImage(glyphs, 0, 0);
+      soft(rctx, RELIEF_BLUR * reliefWidth * scale, (g) => g.drawImage(glyphs, 0, 0));
     } else {
       // Membrane: a skin stretched over the letters. A tight blur keeps them
       // readable, a wide one adds the long drape around them.
       // Opaque black first: the texture upload reads colour, not alpha, so a
       // transparent canvas would turn every faint pixel into full height.
-      rctx.filter = 'none';
       rctx.fillStyle = '#000';
       rctx.fillRect(0, 0, w, h);
       rctx.globalCompositeOperation = 'lighter';
       for (const [blur, weight] of [[2.2, 0.55], [5, 0.3], [11, 0.15]]) {
-        rctx.filter = `blur(${blur * reliefWidth * scale}px)`;
         rctx.globalAlpha = weight;
-        rctx.drawImage(glyphs, 0, 0);
+        soft(rctx, blur * reliefWidth * scale, (g) => g.drawImage(glyphs, 0, 0));
       }
     }
     reliefSign = targets[0].dataset.relief === 'sunken' ? -1 : 1;

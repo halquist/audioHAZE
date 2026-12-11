@@ -1,4 +1,6 @@
 // A foil card pack: finely toothed, crimped ends and a puffed middle.
+import { soft } from './soft';
+
 const CRIMP = 28; // css px, height of the sealed strip at each end
 const TOOTH = 6; // css px, width of one tooth
 const DEPTH = 2.5; // css px, how far the teeth are cut
@@ -83,8 +85,28 @@ const SEALS = [
   },
 ];
 
+// packs of one size and edition share a height map, and it is slow to draw where
+// the blur is done by hand
+const heights = new Map();
+
 /** Height map of the pack: grey level is how far the foil stands off the page. */
 export function drawPackHeight(canvas, x, y, w, h, scale, pad, edition = 0) {
+  const key = [canvas.width, canvas.height, w, h, scale, pad, edition % SEALS.length].join();
+  let drawn = heights.get(key);
+  if (!drawn) {
+    drawn = document.createElement('canvas');
+    drawn.width = canvas.width;
+    drawn.height = canvas.height;
+    pressPack(drawn, x, y, w, h, scale, pad, edition);
+    heights.set(key, drawn);
+    if (heights.size > 10) heights.delete(heights.keys().next().value);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(drawn, 0, 0);
+}
+
+function pressPack(canvas, x, y, w, h, scale, pad, edition) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#000';
@@ -101,49 +123,51 @@ export function drawPackHeight(canvas, x, y, w, h, scale, pad, edition = 0) {
   ctx.fillRect(x, y - DEPTH, w, h + 2 * DEPTH);
 
   // the seals: fine pressed lines
-  ctx.filter = `blur(${0.6 * scale}px)`;
-  ctx.fillStyle = '#3d3d3d';
+  ctx.fillStyle = '#393939';
   ctx.strokeStyle = ctx.fillStyle;
   for (const from of [y - DEPTH, bottom]) {
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, from, w, CRIMP + DEPTH);
     ctx.clip();
-    SEALS[edition % SEALS.length](ctx, x, from, w, CRIMP + DEPTH);
+    soft(ctx, 0.6 * scale, (g) => SEALS[edition % SEALS.length](g, x, from, w, CRIMP + DEPTH));
     ctx.restore();
   }
 
   // the filled body: a steep rounded shoulder, then a dome
   const block = (inset, blur, level) => {
-    ctx.filter = `blur(${blur * scale}px)`;
     ctx.fillStyle = level;
-    ctx.beginPath();
-    ctx.roundRect(x + inset, top + inset - 3, w - inset * 2, bottom - top - (inset - 3) * 2, 16);
-    ctx.fill();
+    soft(ctx, blur * scale, (g) => {
+      g.beginPath();
+      g.roundRect(x + inset, top + inset - 3, w - inset * 2, bottom - top - (inset - 3) * 2, 16);
+      g.fill();
+    });
   };
   block(4, 3, '#8c8c8c');
   block(10, 4, '#cdcdcd');
   block(26, 18, '#ffffff');
 
   // folds running from the body's corners out to the corners of each seal
-  ctx.filter = `blur(${1.4 * scale}px)`;
   ctx.lineCap = 'round';
   for (const [cx, sx] of [[x + 14, x], [x + w - 14, x + w]]) {
     for (const [cy, sy] of [[top + 8, y + 5], [bottom - 8, y + h - 5]]) {
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
       ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(sx, sy);
-      ctx.stroke();
+      soft(ctx, 1.4 * scale, (g) => {
+        g.beginPath();
+        g.moveTo(cx, cy);
+        g.lineTo(sx, sy);
+        g.stroke();
+      });
     }
   }
 
   // where each seal is welded
-  ctx.filter = `blur(${scale}px)`;
-  ctx.fillStyle = '#141414';
-  ctx.fillRect(x + PINCH, top - 6, w - PINCH * 2, 1.8);
-  ctx.fillRect(x + PINCH, bottom + 4, w - PINCH * 2, 1.8);
+  ctx.fillStyle = '#1c1c1c';
+  soft(ctx, scale, (g) => {
+    g.fillRect(x + PINCH, top - 6, w - PINCH * 2, 1.8);
+    g.fillRect(x + PINCH, bottom + 4, w - PINCH * 2, 1.8);
+  });
   ctx.restore();
 }
 
@@ -234,13 +258,15 @@ export function strokeTear(ctx, x, y, w) {
   ctx.stroke();
 }
 
-function line(ctx, [ax, ay], [bx, by], width, colour) {
+function line(ctx, sigma, [ax, ay], [bx, by], width, colour) {
   ctx.strokeStyle = colour;
   ctx.lineWidth = width;
-  ctx.beginPath();
-  ctx.moveTo(ax, ay);
-  ctx.lineTo(bx, by);
-  ctx.stroke();
+  soft(ctx, sigma, (g) => {
+    g.beginPath();
+    g.moveTo(ax, ay);
+    g.lineTo(bx, by);
+    g.stroke();
+  });
 }
 
 export function drawTornHeight(canvas, x, y, width, h, scale, pad, edition, part) {
@@ -249,7 +275,8 @@ export function drawTornHeight(canvas, x, y, width, h, scale, pad, edition, part
   const cut = opening(x, y, w);
   const { a, b, c, d } = cut;
   const ctx = canvas.getContext('2d');
-  const blur = (px) => { ctx.filter = `blur(${px * scale}px)`; };
+  let sigma = 0; // of the blur for what is drawn next
+  const blur = (px) => { sigma = px * scale; };
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -271,7 +298,6 @@ export function drawTornHeight(canvas, x, y, width, h, scale, pad, edition, part
   ctx.fillRect(x - 10, y - 10, width + 20, h + 20);
   const seal = SEALS[edition % SEALS.length];
   const press = (from, length, tall) => {
-    blur(0.9);
     ctx.save();
     ctx.translate(...from);
     return () => {
@@ -279,9 +305,9 @@ export function drawTornHeight(canvas, x, y, width, h, scale, pad, edition, part
       ctx.rect(0, -4, length, tall + 4);
       ctx.clip();
       ctx.scale(k, k);
-      ctx.fillStyle = part === 'flap' ? '#a8a8a8' : '#474747';
+      ctx.fillStyle = part === 'flap' ? '#a4a4a4' : '#424242';
       ctx.strokeStyle = ctx.fillStyle;
-      seal(ctx, 0, 0, length / k, tall / k);
+      soft(ctx, 0.9 * scale, (g) => seal(g, 0, 0, length / k, tall / k));
       ctx.restore();
     };
   };
@@ -293,11 +319,11 @@ export function drawTornHeight(canvas, x, y, width, h, scale, pad, edition, part
     paint();
     // folded sharply at the hinge, with creases fanning from the pull
     blur(2);
-    line(ctx, b, c, 12, 'rgba(255, 255, 255, 0.55)');
+    line(ctx, sigma, b, c, 12, 'rgba(255, 255, 255, 0.55)');
     blur(1.4);
-    line(ctx, c, d, 4, 'rgba(255, 255, 255, 0.35)');
-    line(ctx, c, [b[0] + (d[0] - b[0]) * 0.4, b[1] + (d[1] - b[1]) * 0.4], 5, 'rgba(255, 255, 255, 0.45)');
-    line(ctx, c, [b[0] + (d[0] - b[0]) * 0.75, b[1] + (d[1] - b[1]) * 0.75], 3, 'rgba(0, 0, 0, 0.4)');
+    line(ctx, sigma, c, d, 4, 'rgba(255, 255, 255, 0.35)');
+    line(ctx, sigma, c, [b[0] + (d[0] - b[0]) * 0.4, b[1] + (d[1] - b[1]) * 0.4], 5, 'rgba(255, 255, 255, 0.45)');
+    line(ctx, sigma, c, [b[0] + (d[0] - b[0]) * 0.75, b[1] + (d[1] - b[1]) * 0.75], 3, 'rgba(0, 0, 0, 0.4)');
   } else {
     press([x, y], w, (CRIMP + DEPTH) * k)();
     press([x, y + h - CRIMP * k], w, (CRIMP + DEPTH) * k)();
@@ -305,46 +331,51 @@ export function drawTornHeight(canvas, x, y, width, h, scale, pad, edition, part
     // the stack of cards still inside pushes the film out
     const top = c[1] - 20;
     const tall = y + h - CRIMP * k - 10 - top;
-    for (const [inset, soft, level] of [[6, 5, '#808080'], [18, 4, '#c4c4c4'], [44, 24, '#ffffff']]) {
-      blur(soft);
+    for (const [inset, spread, level] of [[6, 5, '#808080'], [18, 4, '#c4c4c4'], [44, 24, '#ffffff']]) {
+      blur(spread);
       ctx.fillStyle = level;
-      ctx.beginPath();
-      ctx.roundRect(x + inset, top + inset, w - inset * 2, tall - inset * 2, 22);
-      ctx.fill();
+      soft(ctx, sigma, (g) => {
+        g.beginPath();
+        g.roundRect(x + inset, top + inset, w - inset * 2, tall - inset * 2, 22);
+        g.fill();
+      });
     }
 
     // the fin seal, pressed flat to one side, with its fine cross ribs
     const fin = 15 * k;
     blur(1);
-    ctx.fillStyle = '#d8d8d8';
-    ctx.fillRect(c[0] - fin / 2, c[1], fin, y + h - c[1]);
-    ctx.fillStyle = '#a0a0a0';
-    for (let ry = c[1] + 6; ry < y + h; ry += 3.5 * k) ctx.fillRect(c[0] - fin / 2 + 2, ry, fin - 4, 1.3 * k);
-    line(ctx, [c[0] + fin / 2 + 2, c[1] + 4], [c[0] + fin / 2 + 2, y + h - CRIMP * k], 3, 'rgba(0, 0, 0, 0.6)');
+    soft(ctx, sigma, (g) => {
+      g.fillStyle = '#d8d8d8';
+      g.fillRect(c[0] - fin / 2, c[1], fin, y + h - c[1]);
+      g.fillStyle = '#a0a0a0';
+      for (let ry = c[1] + 6; ry < y + h; ry += 3.5 * k) g.fillRect(c[0] - fin / 2 + 2, ry, fin - 4, 1.3 * k);
+    });
+    line(ctx, sigma, [c[0] + fin / 2 + 2, c[1] + 4], [c[0] + fin / 2 + 2, y + h - CRIMP * k], 3, 'rgba(0, 0, 0, 0.6)');
 
     // the shade the peeled panel throws
     blur(7);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
-    ctx.beginPath();
-    ctx.moveTo(c[0] + 6, c[1] + 6);
-    ctx.lineTo(d[0] + 12, d[1] + 16);
-    ctx.lineTo(b[0] + 10, b[1] + 6);
-    ctx.closePath();
-    ctx.fill();
+    soft(ctx, sigma, (g) => {
+      g.beginPath();
+      g.moveTo(c[0] + 6, c[1] + 6);
+      g.lineTo(d[0] + 12, d[1] + 16);
+      g.lineTo(b[0] + 10, b[1] + 6);
+      g.closePath();
+      g.fill();
+    });
 
     // straight creases from where the pull stopped
     blur(1.6);
     for (const [to, width] of [
       [[x + 6, y + w * 0.42], 3], [[x + w * 0.12, y + w * 0.66], 4], [[x + w - 6, y + w * 0.56], 3],
       [[x + w * 0.84, y + w * 0.72], 4], [[x + 8, y + w * 0.12], 3],
-    ]) line(ctx, c, to, width, 'rgba(255, 255, 255, 0.35)');
-    line(ctx, a, [x + w * 0.04, y + w * 0.3], 3, 'rgba(0, 0, 0, 0.35)');
+    ]) line(ctx, sigma, c, to, width, 'rgba(255, 255, 255, 0.35)');
+    line(ctx, sigma, a, [x + w * 0.04, y + w * 0.3], 3, 'rgba(0, 0, 0, 0.35)');
     for (const [ax, bx] of [[22, 3], [w - 22, w - 3]]) {
-      line(ctx, [x + ax, y + h - CRIMP * k - 26], [x + bx, y + h - CRIMP * k + 6], 4, 'rgba(255, 255, 255, 0.5)');
+      line(ctx, sigma, [x + ax, y + h - CRIMP * k - 26], [x + bx, y + h - CRIMP * k + 6], 4, 'rgba(255, 255, 255, 0.5)');
     }
-    ctx.filter = `blur(${scale}px)`;
-    ctx.fillStyle = '#141414'; // the weld above the bottom seal
-    ctx.fillRect(x + PINCH * k, y + h - CRIMP * k - 3, w - PINCH * k * 2, 2.5);
+    ctx.fillStyle = '#1c1c1c'; // the weld above the bottom seal
+    soft(ctx, scale, (g) => g.fillRect(x + PINCH * k, y + h - CRIMP * k - 3, w - PINCH * k * 2, 2.5));
   }
   ctx.restore();
 }

@@ -12,10 +12,13 @@ export function createMotion() {
   const neutral = new THREE.Quaternion();
   const delta = new THREE.Quaternion();
   const euler = new THREE.Euler();
-  const motion = { active: false, x: 0, y: 0 };
+  const motion = { active: false, x: 0, y: 0, readings: 0 };
+  let seen = ''; // the last reading, to count only new ones
 
   function onOrientation({ alpha, beta, gamma }) {
     if (beta === null || gamma === null) return;
+    if (`${beta},${gamma}` !== seen) motion.readings += 1;
+    seen = `${beta},${gamma}`;
     const rad = THREE.MathUtils.degToRad;
     // quaternions avoid the angle flips beta/gamma have with an upright phone
     current.setFromEuler(euler.set(rad(beta), rad(gamma), rad(alpha ?? 0), 'ZXY'));
@@ -48,10 +51,19 @@ export function createMotion() {
   // listen straight away; browsers that gate the sensor just stay silent
   window.addEventListener('deviceorientation', onOrientation);
   if (typeof Orientation.requestPermission === 'function') {
-    // iOS only grants it from a tap
-    window.addEventListener('click', () => {
-      Orientation.requestPermission().catch(() => {});
-    }, { once: true });
+    // iOS only grants it from a tap. It does not report a click on plain page, so
+    // listen for the touch ending too, and ask again if that did not count as one
+    // (the end of a scroll does not).
+    const taps = ['touchend', 'click'];
+    let asking = false;
+    const ask = () => {
+      if (asking) return;
+      asking = true;
+      Orientation.requestPermission()
+        .then(() => taps.forEach((tap) => window.removeEventListener(tap, ask, true)))
+        .catch(() => { asking = false; });
+    };
+    taps.forEach((tap) => window.addEventListener(tap, ask, true));
   }
   return motion;
 }

@@ -10,6 +10,7 @@ import { PlaylistPlus } from '../Playlist';
 import './SongBlade.css';
 import { editionOf } from './edition';
 import { labelClip } from '../../foil/pack';
+import { artUrl } from '../../art';
 
 const SongBlade = ({song, sessionUserId, trigger}) => {
   // console.log('songblade pass', songPass)
@@ -62,7 +63,7 @@ const SongBlade = ({song, sessionUserId, trigger}) => {
       <div className='bladeContent' style={{ clipPath: clip }}>
         <div className='imagePlay'
           style={{
-          backgroundImage: near ? `url(${image})` : undefined,
+          backgroundImage: near ? `url("${artUrl(song.id, image, 520)}")` : undefined,
           backgroundPosition: 'center',
           backgroundSize: 'cover',
           backgroundRepeat: 'no-repeat'

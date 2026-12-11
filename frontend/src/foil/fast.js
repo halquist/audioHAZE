@@ -94,6 +94,7 @@ export class FastPipeline {
       this.bakeKey = bakeKey;
     }
     for (const item of items) {
+      if (item.mesh.material.userData.holo) continue; // has no patterns to bake
       if (item.mesh.visible && (item.dirty || !item.bake)) this.bake(item);
     }
   }
@@ -102,9 +103,11 @@ export class FastPipeline {
     const scale = Math.min(window.devicePixelRatio, MAX_BAKE_SCALE);
     item.bake ??= [0, 1, 2].map(() => target(Math.ceil(item.quadW * scale), Math.ceil(item.quadH * scale)));
     const r = item.el.getBoundingClientRect();
+    // where it first was: baking again later must give the same pattern
+    item.home ??= { x: r.left + window.scrollX, y: r.top + window.scrollY };
     this.bakeMat.uniforms.uBakeRect.value.set(
-      r.left + window.scrollX + (r.width - item.quadW) / 2,
-      r.top + window.scrollY + (r.height - item.quadH) / 2,
+      item.home.x + (r.width - item.quadW) / 2,
+      item.home.y + (r.height - item.quadH) / 2,
       item.quadW,
       item.quadH,
     );

@@ -19,6 +19,7 @@ import { PlaylistPlus } from '../Playlist';
 import './SongDetail.css';
 import SongModal from './SongModal';
 import { editionOf } from '../SongBlade/edition';
+import { artUrl } from '../../art';
 
 const SongDetail = ({ closeTo, isLoaded, setUploading, uploading, display, setType }) => {
   const history = useHistory();
@@ -105,7 +106,8 @@ const SongDetail = ({ closeTo, isLoaded, setUploading, uploading, display, setTy
   const edition = editionOf(Number(songId));
   // art of the card showing inside the wrapper
   const others = Object.values(allSongs).filter(s => s?.imageUrl && s.id !== Number(songId));
-  const inside = others[Number(songId) % (others.length || 1)]?.imageUrl;
+  const insideSong = others[Number(songId) % (others.length || 1)];
+  const inside = insideSong && artUrl(insideSong.id, insideSong.imageUrl, 520);
   const close = () => history.push(closeTo);
   const ready = currentSong && loaded;
 
@@ -113,7 +115,7 @@ const SongDetail = ({ closeTo, isLoaded, setUploading, uploading, display, setTy
     <SongModal edition={edition} inside={inside} onClose={close}>
       {!ready && <div className='cardLoading'>Opening pack...</div>}
       {ready &&
-      <article className={`songCard edition${edition}`} data-foil='border' data-foil-width='9' data-foil-layer='modal-front'>
+      <article className={`songCard edition${edition}`}>
         <header className='cardHead'>
           {isLoaded &&
           <>
@@ -126,8 +128,8 @@ const SongDetail = ({ closeTo, isLoaded, setUploading, uploading, display, setTy
         </header>
 
         <div className='cardArt' role='img' aria-label={`Artwork for ${currentSong.title}`}
-          data-foil='fill overlay' data-amount='0.4' data-foil-layer='modal-front'
-          style={{ backgroundImage: `url(${image})` }} />
+          data-foil='fill overlay' data-amount='0.8' data-foil-layer='modal-front'
+          style={{ backgroundImage: `url("${artUrl(currentSong.id, image, 800)}")` }} />
 
         <div className='cardActions'>
           <PlayButton target={currentSong.id} layer='modal-back'/>

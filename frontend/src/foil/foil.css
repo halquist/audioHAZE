@@ -58,7 +58,8 @@ html.foil-back-ready:not(.foil-mounted) .outerFrontPageContainer .songBlade,
 }
 
 /* phones: each pack and title carries its own foil canvas (FoilLayer.mount) */
-.foilMount {
+.foilMount,
+.foilSheen {
   position: absolute;
   left: -12px;
   top: -12px;
@@ -76,8 +77,33 @@ html.foil-back-ready:not(.foil-mounted) .outerFrontPageContainer .songBlade,
   mix-blend-mode: screen;
 }
 
-.foil-mounted .songBlade .foilMount {
+.foil-mounted .songBlade .foilMount,
+.foil-mounted .songBlade .foilSheen {
   z-index: 0;
+}
+
+/* the sliding light of sheen.js: three times as wide, so the band can leave */
+.foilSheen {
+  overflow: hidden;
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+
+.foilSheen > div {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -100%;
+  width: 300%;
+  background: linear-gradient(105deg,
+    transparent 41%, rgba(80, 220, 255, 0.22) 45%, rgba(255, 255, 255, 0.38) 48%,
+    rgba(255, 110, 220, 0.22) 51%, transparent 55%,
+    transparent 57.5%, rgba(255, 255, 255, 0.2) 58.5%, transparent 59.5%);
+}
+
+/* anchors the title's canvas where foil is painted once (Firefox on phones) */
+#songModal #songTitle {
+  position: relative;
 }
 
 .foil-mounted .songBlade .bladeContent {

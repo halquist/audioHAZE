@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import vertexShader from './shaders/foil.vert';
 import fragmentShader from './shaders/foil.frag';
+import holoShader from './shaders/foil_holo.frag';
 import { spectralTables } from './spectral.js';
 
 // Uniforms shared by every foil element. Each material spreads this object into
@@ -73,6 +74,26 @@ export function createGlobalUniforms() {
 }
 
 const FINISH = { foil: 0, film: 1, sparkle: 2 };
+
+// The film over the card's picture (data-foil="... overlay").
+export function createHoloMaterial(globals, { mask, height, quadSize }) {
+  return new THREE.ShaderMaterial({
+    vertexShader,
+    fragmentShader: holoShader,
+    uniforms: {
+      uTilt: globals.uTilt,
+      uMask: { value: mask },
+      uHeight: { value: height },
+      uImage: { value: null },
+      uRelief: { value: null },
+      uQuadPx: { value: quadSize },
+    },
+    userData: { holo: true },
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+  });
+}
 
 export function createFoilMaterial(globals, { mask, height, relief, reliefSign, reliefWidth, reliefSelf, texel, quadSize, seed, finish, filmOffset, image }) {
   return new THREE.ShaderMaterial({

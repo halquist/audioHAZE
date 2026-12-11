@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rasterize, traceSvg } from './masks.js';
-import { createFoilMaterial } from './material.js';
+import { createFoilMaterial, createHoloMaterial } from './material.js';
+import { removeSheen } from './sheen.js';
 
 const quad = new THREE.PlaneGeometry(1, 1);
 
@@ -19,9 +20,12 @@ const signature = (el) => {
   return [el.dataset.foil, Math.round(r.width), Math.round(r.height), text].join('|');
 };
 
-// within a screen or so of what is showing
-const isNear = (r) => r.top < window.innerHeight * 1.5 && r.bottom > -window.innerHeight * 0.5
-  && r.left < window.innerWidth * 1.8 && r.right > -window.innerWidth * 0.8;
+// close enough to be built ahead of time, so it is ready before it scrolls in
+export const isNear = (r) => r.top < window.innerHeight * 1.8 && r.bottom > -window.innerHeight * 0.8
+  && r.left < window.innerWidth * 2.6 && r.right > -window.innerWidth * 1.6;
+
+const isOnScreen = (r) => r.top < window.innerHeight && r.bottom > 0
+  && r.left < window.innerWidth && r.right > 0;
 
 /**
  * Mirrors every [data-foil] element in the DOM as a textured quad in an
@@ -39,10 +43,14 @@ export class FoilLayer {
     // elements this matches get a canvas of their own (see mount below)
     this.mountable = null;
     this.pending = false; // more elements are waiting to be built
+    this.eager = false; // build the far ones too, while there is time
   }
 
-  /** Bring the quads in line with the [data-foil] elements now on the page. */
-  sync() {
+  /**
+   * Bring the quads in line with the [data-foil] elements now on the page.
+   * While busy (scrolling) only what is already showing gets built.
+   */
+  sync(busy = false) {
     const found = new Set(document.querySelectorAll(this.selector));
     for (const item of [...this.items]) {
       if (!found.has(item.el) || item.key !== signature(item.el)) this.remove(item);
@@ -55,9 +63,9 @@ export class FoilLayer {
       const r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) continue;
       if (this.mountable && el.closest(this.mountable)) {
-        // built only as they come near, a couple per frame, so nothing stalls
-        if (!isNear(r)) continue;
-        if (built === 2) { this.pending = true; break; }
+        // built only as they come near, one per frame, so nothing stalls
+        if (!isNear(r) && !(this.eager && !busy)) continue;
+        if (built === 1 || (busy && !isOnScreen(r))) { this.pending = true; continue; }
         built += 1;
       }
       this.add(el);
@@ -80,16 +88,10 @@ export class FoilLayer {
     const r = rasterize(el, modes, this.maskScale, svgImage);
     const mask = canvasTexture(r.coverage);
     const height = canvasTexture(r.height);
-    // "overlay": only the foil's light, which the canvas screens over the DOM
-    // underneath. Same as compositing over a black picture.
-    let image = null;
-    if (modes.includes('overlay')) {
-      image = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
-      image.needsUpdate = true;
-    }
+    // "overlay": only light, which the canvas screens over the DOM underneath
+    const overlay = modes.includes('overlay');
     this.count = (this.count || 0) + 1;
     const options = {
-      image,
       mask,
       height,
       relief: r.relief && canvasTexture(r.relief),
@@ -102,7 +104,8 @@ export class FoilLayer {
       finish: el.dataset.finish || 'foil',
       filmOffset: parseFloat(el.dataset.film || '0'),
     };
-    const material = this.fast ? this.fast.createMaterial(options) : createFoilMaterial(this.globals, options);
+    const material = overlay ? createHoloMaterial(this.globals, options)
+      : this.fast ? this.fast.createMaterial(options) : createFoilMaterial(this.globals, options);
     material.uniforms.uClip = { value: new THREE.Vector4(0, 0, 1e5, 1e5) };
     material.uniforms.uFade = { value: new THREE.Vector2() };
     material.uniforms.uBar = { value: new THREE.Vector2() };
@@ -118,7 +121,7 @@ export class FoilLayer {
     mesh.frustumCulled = false;
     mesh.visible = false;
     // the art overlay goes under the foil buttons and hearts on the same card
-    if (image) mesh.renderOrder = -1;
+    if (overlay) mesh.renderOrder = -1;
     this.scene.add(mesh);
     const item = { el, mesh, quadW: r.quadW, quadH: r.quadH, key: signature(el) };
     if (this.mountable && el.closest(this.mountable)) this.mount(item);
@@ -143,6 +146,7 @@ export class FoilLayer {
   remove(item) {
     const { mesh } = item;
     item.view?.remove();
+    removeSheen(item);
     delete item.el.dataset.foilDrawn;
     this.fast?.release(item);
     this.scene.remove(mesh);
@@ -171,9 +175,12 @@ export class FoilLayer {
         const u = item.mesh.material.uniforms;
         item.rect = r;
         item.mesh.visible = false;
-        item.mesh.position.set(r.left + r.width / 2, -(r.top + r.height / 2), 0);
+        // lit as though it sat mid-screen, wherever it is: scrolling then changes
+        // nothing, so what was drawn earlier is still right when it comes into view
+        const mid = viewH * 0.45;
+        item.mesh.position.set(viewW / 2, -mid, 0);
         item.mesh.scale.set(item.quadW, item.quadH, 1);
-        u.uInkSpan.value.set(r.top + seal, r.bottom - seal);
+        u.uInkSpan.value.set(mid - r.height / 2 + seal, mid + r.height / 2 - seal);
         u.uClip.value.set(-1e5, -1e5, 1e5, 1e5);
         u.uFade.value.set(0, 0);
         u.uBar.value.set(0, 0);

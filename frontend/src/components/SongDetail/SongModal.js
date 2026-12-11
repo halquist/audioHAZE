@@ -64,7 +64,7 @@ const SongModal = ({ edition, inside, onClose, children }) => {
       <div className='tornCards' aria-hidden='true'>
         <i className='edition1' />
         <i className='edition4' />
-        <i className='edition3' style={inside && { '--art': `url(${inside})` }} />
+        <i className='edition3' style={inside && { '--art': `url("${inside}")` }} />
       </div>
       <div ref={backRef} className='songCanvasHolder' />
       <div className='tornPack' data-foil='pack' data-torn='body' data-pack={edition} data-ink={INKS[edition]} data-foil-layer='modal-back' />
