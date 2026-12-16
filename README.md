@@ -22,7 +22,7 @@ Try it out at the live site: [Audiohaze](https://audiohaze.onrender.com/)
 
    `git clone https://github.com/halquist/audioHAZE.git`
 
-2. Install dependencies in both the frontend and backend folders
+2. Use Node 24 (with [nvm](https://github.com/nvm-sh/nvm), run `nvm install` in this folder), then install dependencies in both the frontend and backend folders
 
    `npm install`
 
