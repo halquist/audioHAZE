@@ -16,7 +16,6 @@ const SongBlade = ({song, sessionUserId, trigger}) => {
   // console.log('songblade pass', songPass)
   // const song = useSelector(state => state.song[songPass.id]);
   // const songs = useSelector(state => state.song);
-  const [image, setImage] = useState(song.imageUrl)
   // const [songUrl, setSongUrl] = useState(song.url)
   // const [hearted, setHearted] = useState(false);
 
@@ -63,7 +62,7 @@ const SongBlade = ({song, sessionUserId, trigger}) => {
       <div className='bladeContent' style={{ clipPath: clip }}>
         <div className='imagePlay'
           style={{
-          backgroundImage: near ? `url("${artUrl(song.id, image, 520)}")` : undefined,
+          backgroundImage: near ? `url("${artUrl(song.id, song.imageUrl, 520)}")` : undefined,
           backgroundPosition: 'center',
           backgroundSize: 'cover',
           backgroundRepeat: 'no-repeat'

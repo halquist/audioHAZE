@@ -158,6 +158,8 @@ const sortList = (list) => {
   }).map((song) => song);
 };
 
+// the list with this song's latest details in it, whether or not it was there before
+const withSong = (list, song) => sortList([...list.filter(({ id }) => id !== song.id), song]);
 
 const initialState = {songList: []};
 
@@ -174,10 +176,7 @@ const songReducer = (state = initialState, action) => {
           songList: sortList(action.songs)
         }
       case ADD:
-        const newState = { ...state, [action.song.id]: action.song}
-        newState.songList.push(action.song);
-        newState.songList = sortList(newState.songList)
-        return newState;
+        return { ...state, [action.song.id]: action.song, songList: withSong(state.songList, action.song) };
       case LOAD_ONE:
         // const songList = state.songList;
         //may need to add songlist loading here eventually
@@ -185,12 +184,7 @@ const songReducer = (state = initialState, action) => {
         // loadOneState.currentSong = action.song;
         return loadOneState;
       case UPDATE:
-        const updateOneState = { ...state,  [action.song.id]: action.song }
-        const listIdx = updateOneState.songList.findIndex(el => el.id === action.song.id);
-        // action.song.User = updateOneState.songList[listIdx].User // have to add the user object back to the updated song or it wont show up without refresh
-        updateOneState.songList[listIdx] = action.song;
-        updateOneState.songList = sortList(updateOneState.songList)
-        return updateOneState;
+        return { ...state, [action.song.id]: action.song, songList: withSong(state.songList, action.song) };
       case SET_CURRENT:
         const setCurrentState = { ...state }
         setCurrentState.currentSong = action.song;
@@ -198,9 +192,7 @@ const songReducer = (state = initialState, action) => {
       case REMOVE:
         const removeOneState = { ...state }
         delete removeOneState[action.id];
-        const removeIdx = removeOneState.songList.findIndex(el => el.id === action.song.songId);
-        removeOneState.songList.splice(removeIdx, 1);
-        removeOneState.songList = sortList(removeOneState.songList);
+        removeOneState.songList = state.songList.filter(({ id }) => id !== action.song.songId);
         return removeOneState;
       case ADD_SONG_LIST:
         const addSongListState = { ...state }
