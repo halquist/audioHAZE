@@ -205,6 +205,9 @@ test('things that are not there are 404s', async () => {
     ['DELETE', '/hearts', {}],
     ['DELETE', '/songs', {}],
     ['POST', '/comments', { songId: 99, body: 'x' }],
+    ['GET', '/comments/99'],
+    ['GET', '/comments/NaN'],
+    ['GET', '/comments/99999999999'],
     ['POST', '/hearts', { songId: 99 }],
   ]) {
     assert.equal((await send(method, path, body)).status, 404, `${method} ${path} ${JSON.stringify(body)}`);

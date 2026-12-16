@@ -6,6 +6,7 @@ delete process.env.DATABASE_URL;
 
 const assert = require('node:assert/strict');
 const { after, afterEach, before, beforeEach, test } = require('node:test');
+const { UniqueConstraintError } = require('sequelize');
 const { User } = require('../db/models');
 const app = require('../app');
 
@@ -87,6 +88,18 @@ test('10 sign-ups an hour from one place; refused forms do not count', async () 
   await post('/api/users', { ...form, email: 'no' });
   for (let i = 0; i < 10; i += 1) assert.equal((await post('/api/users', form)).status, 200);
   assert.equal((await post('/api/users', form)).status, 429);
+});
+
+test('a name or email someone else has is refused by name', async (t) => {
+  const form = { email: 'ann@example.com', username: 'annette', password: 'secret1' };
+  for (const path of ['username', 'email']) {
+    t.mock.method(User, 'signup', async () => {
+      throw new UniqueConstraintError({ errors: [{ path, message: `${path} must be unique` }] });
+    });
+    const res = await post('/api/users', form);
+    assert.equal(res.status, 409);
+    assert.deepEqual((await res.json()).errors, [`That ${path} is already taken`]);
+  }
 });
 
 test('security headers are sent', async () => {

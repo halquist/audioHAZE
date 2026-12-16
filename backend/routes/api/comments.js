@@ -13,9 +13,9 @@ const router = express.Router();
 router.get(
   '/:id',
   asyncHandler( async (req, res) => {
-    const commentId = req.params.id;
+    const song = await findOr404(Song, req.params.id);
     const comments = await Comment.findAll({where: {
-      songId: commentId
+      songId: song.id
   },
   include: [
       { model: User }

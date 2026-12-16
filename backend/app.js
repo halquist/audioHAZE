@@ -8,7 +8,7 @@ const cookieParser = require('cookie-parser');
 const routes = require('./routes');
 const securityHeaders = require('./utils/securityHeaders');
 
-const { ValidationError } = require('sequelize');
+const { ValidationError, UniqueConstraintError } = require('sequelize');
 
 // check to see if you are in the production environment
 const { environment } = require('./config');
@@ -68,8 +68,10 @@ app.use((_req, _res, next) => {
 app.use((err, _req, _res, next) => {
   //check if error is a sequelize error
   if (err instanceof ValidationError) {
-    err.errors = err.errors.map((e) => e.message);
+    const taken = err instanceof UniqueConstraintError;
+    err.errors = err.errors.map((e) => (taken ? `That ${e.path} is already taken` : e.message));
     err.title = 'Validation error'
+    err.status = taken ? 409 : 400;
   }
   next(err);
 });
