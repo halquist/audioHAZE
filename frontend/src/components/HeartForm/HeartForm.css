@@ -7,6 +7,16 @@
   justify-content: center;
 }
 
+.heartFoil {
+  display: block;
+  height: 30px;
+  width: 30px;
+}
+
+.heartFoil > svg {
+  display: block;
+}
+
 #heartIcon {
   height: 10px;
   width: 10px;

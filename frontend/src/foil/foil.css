@@ -110,7 +110,7 @@ html.foil-back-ready:not(.foil-mounted) .outerFrontPageContainer .songBlade::bef
   position: relative;
 }
 
-.foil-mounted .mainFrontPageContent [data-foil~="text"] .foilMount {
+.foil-mounted .mainFrontPageContent :is([data-foil~="text"], .heartFoil) > .foilMount {
   mix-blend-mode: screen;
 }
 
@@ -321,7 +321,10 @@ html.foil-mounted [data-foil~="text"]:not([data-foil-layer])[data-foil-drawn] {
   text-shadow: none !important;
 }
 
-html.foil-ready:not(:has(#modal, #songModal)) [data-foil~="svg"]:not([data-foil-layer]) {
+/* not before its foil is there, or a heart would blink out as it is liked */
+html.foil-ready:not(.foil-mounted):not(:has(#modal, #songModal)) .heartFoil[data-foil-drawn] > svg,
+html.foil-mounted .heartFoil[data-foil][data-foil-drawn] > svg {
+  transition: none;
   opacity: 0;
 }
 
