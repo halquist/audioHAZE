@@ -85,7 +85,7 @@ function SignupFormPage() {
             />
           <div id='loginButtonDiv'>
             <button type="submit">SignUp</button>
-            <button onClick={()=> demoSubmit()}>Demo User</button>
+            <button type="button" onClick={()=> demoSubmit()}>Demo User</button>
           </div>
         </form>
       </div>

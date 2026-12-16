@@ -2,10 +2,10 @@ const express = require('express');
 const morgan = require('morgan');
 const cors = require('cors');
 const csurf = require('csurf');
-const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 
 const routes = require('./routes');
+const securityHeaders = require('./utils/securityHeaders');
 
 const { ValidationError } = require('sequelize');
 
@@ -30,12 +30,7 @@ if(!isProduction) {
   app.use(cors());
 }
 
-// helmet sets headers for app security
-app.use(
-  helmet.crossOriginResourcePolicy({
-    policy: 'cross-origin'
-  })
-);
+app.use(securityHeaders);
 
 // set the _csrf token and create req.csrfToken method
 app.use(

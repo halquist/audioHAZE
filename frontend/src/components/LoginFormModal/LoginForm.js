@@ -67,7 +67,7 @@ function LoginForm({ warning }) {
           />
           <div id='loginButtonDiv'>
             <button type="submit">Log In</button>
-            <button onClick={()=> demoSubmit()}>Demo User</button>
+            <button type="button" onClick={()=> demoSubmit()}>Demo User</button>
           </div>
       </form>
     </>
