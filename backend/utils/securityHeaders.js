@@ -17,8 +17,8 @@ module.exports = helmet({
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'"],
       scriptSrcAttr: ["'none'"],
-      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://use.fontawesome.com'],
-      fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com', 'https://use.fontawesome.com'],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
       imgSrc: ["'self'", 'data:', 'blob:', ...BUCKET], // the foil draws from data: and blob:
       mediaSrc: ["'self'", ...BUCKET],
       connectSrc: ["'self'", ...ICONS],

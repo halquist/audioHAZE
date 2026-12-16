@@ -7,9 +7,7 @@ import './CommentDisplay.css';
 
 const CommentDisplay = ({ sessionUser }) => {
 
-  const songComments = useSelector(state =>{
-    return state.comment.commentList.map(comment => comment)
-  });
+  const songComments = useSelector(state => state.comment.commentList);
 
   const numSongComments = songComments.length
 

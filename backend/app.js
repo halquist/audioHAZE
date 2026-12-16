@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const morgan = require('morgan');
 const cors = require('cors');
@@ -31,6 +32,14 @@ if(!isProduction) {
 }
 
 app.use(securityHeaders);
+
+if (isProduction) {
+  // The build names these files after their contents, so browsers can keep them for
+  // good. Ahead of csurf: a cookie on the reply would stop Cloudflare keeping them too.
+  app.use('/static', express.static(path.resolve(__dirname, '../frontend/build/static'), {
+    immutable: true, maxAge: '1y', fallthrough: false,
+  }));
+}
 
 // set the _csrf token and create req.csrfToken method
 app.use(

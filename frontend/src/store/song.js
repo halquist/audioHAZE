@@ -61,15 +61,23 @@ const addSongList = (song) => {
 };
 
 
-// load songs from database on load
-export const getSongs = () => async dispatch => {
-  const response = await fetch(`/api/songs`);
+let loading = null; // the request under way, shared by whatever else wants the songs
 
-  if (response.ok) {
+// load songs from database on load
+export const getSongs = () => dispatch => {
+  loading ??= (async () => {
+    const response = await fetch(`/api/songs`);
+    if (!response.ok) return undefined;
     const songs = await response.json();
-    await dispatch(load(songs));
+    dispatch(load(songs));
     return songs;
-  }
+  })().finally(() => { loading = null; });
+  return loading;
+};
+
+// the same, unless they are here already
+export const needSongs = () => async (dispatch, getState) => {
+  if (!getState().song.songList.length) await dispatch(getSongs());
 };
 
 // create a new song reference with title, userId, and a URL that links to the song

@@ -29,9 +29,6 @@ router.get(
       where: {
         userId: userId
       },
-      include: [
-        { model: User }
-      ],
       order: [['createdAt', 'DESC']],
     });
     return res.json(await withoutDeleted(playlists));
@@ -47,9 +44,6 @@ router.get(
       where: {
         userId: userId
       },
-      include: [
-        { model: User }
-      ],
       order: [['createdAt', 'DESC']],
     });
     return res.json(await withoutDeleted(playlists));

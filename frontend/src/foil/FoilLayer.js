@@ -53,6 +53,7 @@ export class FoilLayer {
   sync(busy = false) {
     const found = new Set(document.querySelectorAll(this.selector));
     for (const item of [...this.items]) {
+      item.around = null; // looked up again, in case the page is laid out differently
       if (!found.has(item.el) || item.key !== signature(item.el)) this.remove(item);
     }
     const have = new Set(this.items.map((item) => item.el));
@@ -160,6 +161,18 @@ export class FoilLayer {
     for (const item of [...this.items]) this.remove(item);
   }
 
+  /** The elements around an item's own that clip or fade it. */
+  around(item) {
+    if (!item.around) {
+      item.around = [];
+      for (let p = item.el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const clips = getComputedStyle(p).overflowX !== 'visible';
+        if (clips || p.dataset.fadeLeft || p.dataset.fadeRight) item.around.push({ p, clips });
+      }
+    }
+    return item.around;
+  }
+
   /** Place each quad over its element, clipped like the element itself. */
   update(viewW, viewH, behind = false) {
     const nav = document.querySelector('.navBar')?.getBoundingClientRect();
@@ -167,6 +180,11 @@ export class FoilLayer {
     const flatTop = document.querySelector('.audioBarContainer')?.getBoundingClientRect().top;
     const menu = document.querySelector('.profile-dropdown')?.getBoundingClientRect();
     const drawer = document.querySelector('.navButtons.open')?.getBoundingClientRect();
+    const rects = new Map(); // a row clips all of its packs
+    const rectOf = (p) => {
+      if (!rects.has(p)) rects.set(p, p.getBoundingClientRect());
+      return rects.get(p);
+    };
     for (const item of this.items) {
       const r = item.el.getBoundingClientRect();
       const seal = r.width * 0.168; // foil left bare at each end, as on the front page packs
@@ -186,6 +204,8 @@ export class FoilLayer {
         u.uBar.value.set(0, 0);
         continue;
       }
+      item.mesh.visible = false;
+      if (r.bottom <= 0 || r.top >= viewH || r.right <= 0 || r.left >= viewW) continue;
       // the nav and player are fixed chrome; everything else scrolls under them
       const chrome = behind || item.el.closest('.navBar, .audioBarContainer, #songModal');
       let left = 0;
@@ -197,11 +217,11 @@ export class FoilLayer {
       item.mesh.material.uniforms.uBar.value.set(under ? bar.left + bar.width / 2 : 0, under ? bar.top : 0);
       let fadeLeft = 0;
       let fadeRight = 0;
-      for (let p = item.el.parentElement; p && p !== document.body; p = p.parentElement) {
+      for (const { p, clips } of this.around(item)) {
         if (p.dataset.fadeLeft) fadeLeft = Number(p.dataset.fadeLeft);
         if (p.dataset.fadeRight) fadeRight = Number(p.dataset.fadeRight);
-        if (getComputedStyle(p).overflowX === 'visible') continue;
-        const c = p.getBoundingClientRect();
+        if (!clips) continue;
+        const c = rectOf(p);
         left = Math.max(left, c.left);
         right = Math.min(right, c.right);
         top = Math.max(top, c.top);

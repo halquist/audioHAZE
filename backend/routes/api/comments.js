@@ -18,8 +18,7 @@ router.get(
       songId: commentId
   },
   include: [
-      { model: User },
-      { model: Song }
+      { model: User }
   ],
   order: [['createdAt', 'DESC']]});
     return res.json(comments);

@@ -12,7 +12,7 @@ import HeartForm from '../HeartForm';
 import PlaylistContainer from '../Playlist';
 
 import { getComments } from "../../store/comment";
-import { getOneSong, getSongs } from '../../store/song';
+import { getOneSong, needSongs } from '../../store/song';
 import { PlaylistPlus } from '../Playlist';
 
 
@@ -45,12 +45,9 @@ const SongDetail = ({ closeTo, isLoaded, setUploading, uploading, display, setTy
 
 
   useEffect(() => {
-    dispatch(getSongs()) // one of them shows inside the wrapper
-    dispatch(getOneSong(songId))
-      .then(async (found) => {
-        if (found) await dispatch(getComments(songId));
-        setStatus(found ? 'ready' : 'missing');
-      })
+    dispatch(needSongs()).catch(() => {}); // one of them shows inside the wrapper
+    Promise.all([dispatch(getOneSong(songId)), dispatch(getComments(songId))])
+      .then(([found]) => setStatus(found ? 'ready' : 'missing'))
       .catch(() => setStatus('failed'));
   }, [dispatch, songId]);
 

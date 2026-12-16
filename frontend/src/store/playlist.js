@@ -1,4 +1,5 @@
 import { csrfFetch } from './csrf';
+import { needSongs } from './song';
 
 const LOAD = 'playlist/LOAD'
 const ADD = 'playlist/ADD'
@@ -143,8 +144,12 @@ export const selectCurrentPlaylist = (playlist) => async dispatch => {
 }
 
 // get the songs in a playlist, without any that no longer exist
-export const getPlaylistSongs = (playlist) => async () => {
+export const getPlaylistSongs = (playlist) => async (dispatch, getState) => {
+  await dispatch(needSongs());
+  const here = new Map(getState().song.songList.map((song) => [song.id, song]));
   const songs = await Promise.all(playlist.playlist.map(async (id) => {
+    if (here.has(id)) return here.get(id);
+    // added since the list was loaded
     const response = await fetch(`/api/songs/${id}`);
     return response.ok ? response.json() : null;
   }));

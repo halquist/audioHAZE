@@ -17,9 +17,10 @@ const ease = (k, dt) => 1 - (1 - k) ** (dt * 60);
 
 /**
  * back: broad foil drawn behind the DOM; otherwise light added on top of it.
- * hidden: when to stop drawing. host: element that is told once foil is on screen.
+ * hidden: when to show the plain page instead. paused: when to hold the picture still.
+ * host: element that is told once foil is on screen.
  */
-export function createStage(canvas, { back, selector, hidden, host, readyClass, temporary }) {
+export function createStage(canvas, { back, selector, hidden, paused, host, readyClass, temporary }) {
   // How foil gets to the elements with canvases of their own:
   //  'direct'  drawn side by side on this canvas, then copied out of it (fast in Chrome)
   //  'bitmap'  drawn off screen one at a time, each finished picture handed over whole
@@ -145,8 +146,11 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
   let stale = true;
   let scrolled = true;
   const markStale = (changes) => {
-    // showing and hiding the highlights changes nothing that is drawn
-    if (Array.isArray(changes) && changes.every((c) => c.target.className === 'foilSheen')) return;
+    // showing and hiding the highlights changes nothing that is drawn, nor does the
+    // player, which is busy for as long as a song plays and has no foil in it
+    if (Array.isArray(changes) && changes.every(({ target }) => (
+      (target.closest ? target : target.parentElement)?.closest('.foilSheen, .audioBarContainer')
+    ))) return;
     stale = true;
   };
   let lastScroll = -1e9;
@@ -165,7 +169,7 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
   document.fonts.addEventListener('loadingdone', retrace);
   const poll = window.setInterval(markStale, 500); // size changes that mutate nothing
 
-  const clock = new THREE.Clock();
+  let elapsed = 0; // seconds of drifting light
   let raf = 0;
   let last = 0;
   let drew = true;
@@ -356,6 +360,9 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
     // for the scrolling. A phone follows a tilt at 60 when it is not scrolling.
     const quick = phone && motion.active && now > slowUntil && now - lastScroll > 200;
     if (((mounted && !live) || !scrolled) && now - last < 1000 / (quick ? 60 : 30) - 2) return;
+    // paused, it only looks now and then for anything new or moved
+    const holding = Boolean(paused?.());
+    if (holding && (!stale || now - last < 250)) return;
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
     scrolled = false;
@@ -376,19 +383,22 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
       layer.sync(now - lastScroll < 160);
       stale = layer.pending;
     }
-    motion.update(dt);
-    const held = motion.active && !reducedMotion.matches;
-    const t = held || reducedMotion.matches ? 0 : clock.getElapsedTime();
-    globals.uTime.value = t;
-    globals.uHeld.value = held ? 1 : 0;
     globals.uViewport.value.set(viewW, viewH);
-    light(t, dt, held);
+    if (!holding) {
+      motion.update(dt);
+      const held = motion.active && !reducedMotion.matches;
+      elapsed += dt;
+      const t = held || reducedMotion.matches ? 0 : elapsed;
+      globals.uTime.value = t;
+      globals.uHeld.value = held ? 1 : 0;
+      light(t, dt, held);
+    }
     layer.update(viewW, viewH, back);
 
     // 'still' only repaints for a change of layout, except for the film over the
     // song page's picture: that is cheap enough to run live
     live = layer.items.some((i) => i.mesh.material.userData.holo);
-    const awake = (!still || live) && isAwake(now);
+    const awake = !holding && (!still || live) && isAwake(now);
     if (still) {
       for (const item of layer.items) {
         const r = item.rect;
@@ -431,6 +441,7 @@ export function createStage(canvas, { back, selector, hidden, host, readyClass, 
 
   return () => {
     cancelAnimationFrame(raf);
+    motion.stop();
     observer.disconnect();
     window.clearInterval(poll);
     document.removeEventListener('scroll', markScrolled, true);
@@ -455,6 +466,8 @@ export default function FoilStage() {
       stops.push(createStage(backRef.current, {
         back: true, host, readyClass: 'foil-back-ready',
         selector: '[data-foil][data-foil-layer="back"]',
+        // an open song leaves the packs dark and blurred behind it
+        paused: () => document.getElementById('songModal'),
       }));
       stops.push(createStage(frontRef.current, {
         back: false, host, readyClass: 'foil-ready',
