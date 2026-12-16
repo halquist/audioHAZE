@@ -62,7 +62,6 @@ export const getPlaylists = (userId) => async (dispatch) => {
 
 // create new playlist
 export const createPlaylist = (userId, title) => async (dispatch) => {
-  // const { userId, title } = playlist
   const response = await csrfFetch('/api/playlists', {
     method: 'POST',
     headers: {
@@ -97,7 +96,6 @@ export const removePlaylist = (playlist) => async (dispatch) => {
 
 // add song to a playlist
 export const addToPlaylist = (userId, playlistId, songId) => async (dispatch) => {
-  // console.log('store song id', songId)
   const response = await csrfFetch('/api/playlists/add', {
     method: 'PUT',
     headers: {
@@ -111,7 +109,6 @@ export const addToPlaylist = (userId, playlistId, songId) => async (dispatch) =>
   })
 
   const data = await response.json();
-  // console.log('add data', data)
   await dispatch(addSong(data, songId));
   return data;
 }
@@ -129,16 +126,12 @@ export const removeFromPlaylist = (playlistId, songId) => async (dispatch) => {
   })
 
   const data = await response.json();
-  // console.log('store data', data)
   await dispatch(removeSong(songId, playlistId));
   return data.updatePlaylist;
 }
 
 // set current playlist
 export const selectCurrentPlaylist = (playlist) => async dispatch => {
-  // const songId = parseInt(id, 10);
-  // const response = await fetch(`/api/songs/${songId}`)
-  // const song = await response.json();
   const current = await dispatch(currentPlaylist(playlist));
   return current
 }

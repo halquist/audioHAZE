@@ -29,15 +29,10 @@
   margin: 0 20px;
 }
 
-.loginLinks {
-  display: flex;
-}
-
 
 /* Buttons keep their outline and glow; the inside is the packs' foil, drawn into a
    canvas in each one (FoilLayer.mount). The gradient is what shows before that
    canvas is ready, or where there is no WebGL. */
-.loginText,
 .homeText,
 #profileButton {
   --ink: #14041f;
@@ -67,20 +62,17 @@
 }
 
 /* the foil canvas sits between the button's own background and its label */
-.loginText > .foilMount,
 .homeText > .foilMount,
 #profileButton > .foilMount {
   z-index: -1;
 }
 
-.loginText[data-foil-drawn],
 .homeText[data-foil-drawn],
 #profileButton[data-foil-drawn] {
   background: none;
 }
 
 /* the outline and glow, over the foil */
-.loginText::before,
 .homeText::before,
 #profileButton::before {
   content: '';
@@ -106,14 +98,12 @@
   position: relative;
 }
 
-.loginText:hover::before,
 .homeText:hover::before,
 #profileButton:hover::before {
   box-shadow: inset 0px -5px 12px -1px #ff0062;
 }
 
 .homeText.active::before,
-.loginText.active::before,
 #profileButton.active::before {
   box-shadow: inset 0px -5px 12px -1px rgb(0, 255, 179);
   border-color: rgba(0, 255, 179, 0.8);

@@ -86,7 +86,6 @@ const PlaylistDisplay = ({ startPlaylist }) => {
                 <div className='playlistMenuText' onClick={async (e) => {
                   e.preventDefault()
                   e.stopPropagation()
-                  // console.log('playlist', playlist)
                   if (playlist.playlist.length) {
                     setSelectedPlaylist(playlist.title)
                     startPlaylist(playlist)
@@ -121,7 +120,6 @@ const PlaylistDisplay = ({ startPlaylist }) => {
       {showCreatePlaylist &&
         <div className='playlistMenu' id={showPlaylistId}>
           <PlaylistForm trigger={setTrigger} showTrigger={setShowPlaylistId} reloadTrigger={setShowCreatePlaylist} />
-          {/* <PlaylistForm trigger={setShowPlaylistId} /> */}
         </div>
       }
       {showPlaylistOptions &&

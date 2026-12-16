@@ -10,39 +10,21 @@ const PlaylistAddForm = ({ songId, trigger, hideTrigger }) => {
   const dispatch = useDispatch();
 
   const userId = useSelector((state) => state.session?.user?.id);
-  const playlists = useSelector((state) => state.playlist);
 
-  const [playlist, setPlaylist] = useState('');
-  const [playlistIdForm, setPlaylistIdForm] = useState('default');
   const [errors, setErrors] = useState([]);
   const [playlistArr, setPlaylistArr] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
-  const [dummyState, setDummyState] = useState(null);
 
   useEffect(() => {
     dispatch(playlistActions.getPlaylists(userId))
       .then((res) => {
         setPlaylistArr(res)
       })
-      .then((res) => {
+      .then(() => {
         setLoaded(true)
       })
   },[])
-
-  // useEffect(() => {
-  //   dispatch(playlistActions.getPlaylists(userId))
-  //     .then((res) => {
-  //       setPlaylistArr(res)
-  //     })
-  //     .then((res) => {
-  //       setLoaded(true)
-  //     })
-  // }, [trigger])
-
-  // console.log(playlistId)
-
-  // console.log(showCreate)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -75,12 +57,11 @@ const PlaylistAddForm = ({ songId, trigger, hideTrigger }) => {
           {errors.length > 0 && <ul>
             {errors.map((error, idx) => <li key={idx}>{error}</li>)}
           </ul>}
-            {/* <div className='customSelect'> */}
               <select
                 className='playlistSelect'
                 name='playlist'
                 type="text"
-                value={playlistIdForm}
+                value='default'
                 onChange={(e) => handleSubmit(e)}
                 required
               >
@@ -92,16 +73,11 @@ const PlaylistAddForm = ({ songId, trigger, hideTrigger }) => {
                     </option>
                 ))}
               </select>
-            {/* </div> */}
-            {/* {playlistIdForm !== 'default' ? */}
-            {/* <button type='submit'>Select Playlist</button>  */}
-            {/* <button type='submit' disabled>Add To Playlist</button> */}
-            {/* } */}
         </form>
       }
       {showCreate &&
         <div className='createListBlade'>
-          <PlaylistForm trigger={trigger} showTrigger={setDummyState} reloadTrigger={setShowCreate} songId={songId} />
+          <PlaylistForm trigger={trigger} reloadTrigger={setShowCreate} songId={songId} />
         </div>
       }
     </div>

@@ -1,17 +1,11 @@
-import React, { useState } from "react";
-import { Link } from 'react-router-dom';
+import React from "react";
 
 import './NewSongForm.css';
 
 
-const Uploading = ({ display, trigger, uploading }) => {
-
-  // const [messageId, setMessageId] = useState('doneUploading')
-
-
+const Uploading = () => {
   return (
         <svg version="1.1" id="uploading" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="220px" height="30px" viewBox="-5 -15 230 50">
-        {/* <svg version="1.1" id="uploading" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="166.079px" height="30px" viewBox="-7 -10 180 40" > */}
         <g>
           <path id='uText' fill='#ff0062' d="M12.665,15.417c0,1.449-0.356,2.569-1.058,3.328c-0.698,0.753-1.68,1.119-3.003,1.119c-1.312,0-2.285-0.365-2.978-1.117
             c-0.697-0.759-1.052-1.88-1.052-3.33V0.232H0V15.31c0,1.866,0.337,3.495,1.002,4.842c0.682,1.381,1.688,2.447,2.993,3.171

@@ -23,7 +23,6 @@
   flex-direction: column;
   color: white;
   width: 98%;
-  /* border: 1px solid rgb(0, 255, 179); */
   border-radius: 3px;
   box-shadow: inset 0px 0px 10px rgba(0, 255, 179, 0.26);
 }

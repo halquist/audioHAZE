@@ -1,43 +1,7 @@
 import { csrfFetch } from './csrf';
 
-const LOAD = 'heart/LOAD';
-const ADD = 'heart/ADD';
-const REMOVE = 'heart/REMOVE';
-
-const load = (hearts) => {
-  return {
-    type: LOAD,
-    hearts
-  }
-};
-
-const addHeart = (heart) => {
-  return {
-    type: ADD,
-    heart
-  }
-};
-
-const remove = (heart) => {
-  return {
-    type: REMOVE,
-    heart
-  }
-};
-
-// load hearts from database on load
-export const getHearts = (songId) => async dispatch => {
-  const sendId = parseInt(songId, 10);
-  const response = await fetch(`/api/hearts`);
-
-  if (response.ok) {
-    const hearts = await response.json();
-    dispatch(load(hearts));
-  }
-};
-
 // create a new heart reference with userId and songId
-export const createHeart = (heart) => async (dispatch) => {
+export const createHeart = (heart) => async () => {
   const { userId, songId } = heart;
   const response = await csrfFetch('/api/hearts', {
     method: 'POST',
@@ -49,12 +13,10 @@ export const createHeart = (heart) => async (dispatch) => {
       songId: songId.id
     })
   });
-  const data = await response.json();
-  dispatch(addHeart(data.findHeart));
-  return data;
+  return response.json();
 }
 
-export const deleteHeart = (id) => async (dispatch) => {
+export const deleteHeart = (id) => async () => {
   const response = await csrfFetch('/api/hearts', {
     method: 'DELETE',
     headers: {
@@ -64,36 +26,5 @@ export const deleteHeart = (id) => async (dispatch) => {
       id
     })
   });
-  const data = await response.json();
-  dispatch(remove(id));
-  return data;
+  return response.json();
 }
-
-const heartReducer = (state = { heartList: [] }, action) => {
-  let newState;
-  switch (action.type) {
-    case LOAD:
-      const allHearts = {}
-      action.hearts.forEach(heart => {
-        allHearts[heart.id] = heart
-      });
-      return {
-        ...allHearts,
-        heartList: action.hearts.map((heart) => heart)
-      };
-    case ADD:
-      newState = { ...state, [action.heart.id]: action.heart}
-      newState.heartList.push(action.heart);
-      return newState;
-    case REMOVE:
-      newState = { ...state }
-      delete newState[action.id];
-      const removeIdx = newState.heartList.findIndex(el => el.id === action.heart.heartId);
-      newState.heartList.splice(removeIdx, 1);
-      return newState;
-    default:
-      return state;
-  }
-}
-
-export default heartReducer;

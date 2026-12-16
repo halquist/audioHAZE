@@ -47,12 +47,6 @@ const validateSong = [
     .withMessage('Please provide a title for your song')
     .isLength({min:0, max:100})
     .withMessage('Title must be 100 characters or less'),
-  // check('url')
-  //   .exists({ checkFalsy: true })
-  //   .withMessage('Please provide a song file'),
-  // check('url')
-    // .isURL({ checkFalsy: true })
-    // .withMessage('Please provide a valid URL link to your song file'),
   handleValidationErrors
 ]
 

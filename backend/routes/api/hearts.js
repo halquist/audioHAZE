@@ -11,7 +11,6 @@ const router = express.Router();
 router.get(
   '/',
   asyncHandler( async (req, res) => {
-    // const songId = req.params.id;
     const hearts = await Heart.findAll({
   include: [
       { model: User },

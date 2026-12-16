@@ -3,7 +3,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { useHistory, Redirect } from "react-router-dom";
 import * as songActions from "../../store/song";
 import { oversize, showFailure } from "../../uploadLimits";
-import Uploading from "./Uploading";
 
 import './NewSongForm.css';
 
@@ -18,7 +17,6 @@ const NewSongFormPage = ({ setUploading, uploading, display, setType }) => {
   const [url, setUrl] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [errors, setErrors] = useState([]);
-  // const [uploading, setUploading] = useState(false);
 
   // if the user is not logged in, redirect to the signup page
   if (!sessionUser) return <Redirect to='/login' />;
@@ -31,11 +29,6 @@ const NewSongFormPage = ({ setUploading, uploading, display, setType }) => {
     setUploading(true);
     setType('new');
     setErrors([]);
-      // let newSong = await dispatch(songActions.createSong({ title, url, id: sessionUser.id, imageUrl: imageUrl || 'https://drive.google.com/file/d/1gOrGbOPr3Cngbytpi25ngUhrPOxoHj60/view?usp=sharing' }))
-      //   .catch(async (res) => {
-      //     const data = await res.json();
-      //     if (data && data.errors) setErrors(data.errors);
-      //   });
       history.push(`/`);
       let newSong = await dispatch(songActions.createSong({ title, url, id: sessionUser.id, imageUrl}))
         .catch(async (res) => {
@@ -43,7 +36,6 @@ const NewSongFormPage = ({ setUploading, uploading, display, setType }) => {
           await showFailure(res, 'Your song');
         });
         if (newSong) {
-          // uploading(false);
           setUploading(false);
           display(`/songs/${newSong.findSong.id}`)
         }
@@ -82,7 +74,6 @@ const NewSongFormPage = ({ setUploading, uploading, display, setType }) => {
             <input
               type='file'
               name='url'
-              // value={url}
               accept='audio/*'
               onChange={updateSong}
               required
@@ -94,7 +85,6 @@ const NewSongFormPage = ({ setUploading, uploading, display, setType }) => {
               type='file'
               name='imageUrl'
               accept="image/*"
-              // value={imageUrl}
               onChange={updateImage}
             />
             {!uploading ?

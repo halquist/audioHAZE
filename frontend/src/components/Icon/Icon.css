@@ -6,7 +6,6 @@
 
 #sakura > g > path,
 #sakura > g > polygon {
-  /* animation: spin 11.7s forwards infinite; */
   -webkit-transform-origin-x: 75px;
   -webkit-transform-origin-y: 75px;
 }

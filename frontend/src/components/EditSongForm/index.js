@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { useDispatch} from "react-redux";
 import * as songActions from "../../store/song";
 import { oversize, showFailure } from "../../uploadLimits";
-import Uploading from "../UploadNewSongFormPage/Uploading";
 
 import './EditSongForm.css';
 
@@ -12,7 +11,6 @@ const EditSongForm = ({ currentSong, trigger, setUploading, uploading, display, 
   const [url, setUrl] = useState(currentSong.url);
   const [imageUrl, setImageUrl] = useState(currentSong.imageUrl);
   const [errors, setErrors] = useState([]);
-  // const [uploading, setUploading] = useState(false);
 
 
   const handleSubmit = async (e) => {
@@ -36,11 +34,9 @@ const EditSongForm = ({ currentSong, trigger, setUploading, uploading, display, 
         }
   };
 
-  const handleCancelClick = (e) => {
+  const handleCancelClick = () => {
     trigger(false);
     setTitle(currentSong.title);
-    // setUrl(currentSong.url);
-    // setImageUrl(currentSong.imageUrl);
   };
 
   const updateSong = (e) => {
@@ -77,10 +73,8 @@ const EditSongForm = ({ currentSong, trigger, setUploading, uploading, display, 
             <input
               type='file'
               name='url'
-              // value={url}
               accept='audio/*'
               onChange={updateSong}
-              // required
             />
             <label>
               Artwork
@@ -89,7 +83,6 @@ const EditSongForm = ({ currentSong, trigger, setUploading, uploading, display, 
               type='file'
               name='imageUrl'
               accept="image/*"
-              // value={imageUrl}
               onChange={updateImage}
             />
               {!uploading &&
@@ -98,9 +91,6 @@ const EditSongForm = ({ currentSong, trigger, setUploading, uploading, display, 
                     <button type='submit'>Submit Edit</button>
               </div>
                 }
-              {/* {uploading &&
-                <Uploading />
-              } */}
           </form>
         </div>
       </div>

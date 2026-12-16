@@ -29,7 +29,7 @@ function SignupFormPage() {
     return setErrors(['Confirm Password field must be the same as the Password field']);
   };
 
-  const demoSubmit = (e) => {
+  const demoSubmit = () => {
     return dispatch(sessionActions.login({ credential: 'Hiro_Protagonist', password: 'password'})).catch(
       async (res) => {
         const data = await res.json();

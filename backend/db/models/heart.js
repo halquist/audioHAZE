@@ -34,7 +34,6 @@ module.exports = (sequelize, DataTypes) => {
   }
 
   Heart.associate = function(models) {
-    // associations can be defined here
     Heart.belongsTo(models.User, { foreignKey: 'userId' })
     Heart.belongsTo(models.Song, { foreignKey: 'songId' })
   };

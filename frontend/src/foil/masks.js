@@ -7,7 +7,7 @@
 import { soft } from './soft';
 import { packPath, drawPackHeight, tornPath, drawTornHeight, strokeTear } from './pack';
 
-export const PAD = 12; // css px of padding around every element quad
+const PAD = 12; // css px of padding around every element quad
 const RELIEF_BLUR = 0.8; // css px; width of the embossed letter shoulders
 
 // Word positions come from Ranges, so React's text nodes are never touched.

@@ -1,8 +1,7 @@
 import './Playlist.css'
 
-import React, { useEffect, useState } from "react"
-import { useDispatch, useSelector } from "react-redux"
-import * as playlistActions from '../../store/playlist'
+import React, { useState } from "react"
+import { useSelector } from "react-redux"
 import PlaylistAddForm from './PlaylistAddForm'
 
 const PlaylistPlus = ({ songId }) => {
@@ -18,10 +17,6 @@ const PlaylistPlus = ({ songId }) => {
   const handleClick = (e) => {
     e.stopPropagation();
     setShowMenu((prev) => !prev)
-    // const showTimeout = setTimeout(() => {
-    //   setShowMenu(false)
-    //   clearTimeout(showTimeout)
-    // }, 15000)
   }
 
   const handleAdd = (title) => {

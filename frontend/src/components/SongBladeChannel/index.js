@@ -1,7 +1,5 @@
-import { useSelector, useDispatch } from 'react-redux';
 import { useEffect, useRef, useState } from 'react';
 import SongBlade from '../SongBlade';
-import { getSongs } from '../../store/song';
 
 
 import './SongBladeChannel.css';
@@ -9,7 +7,6 @@ import './SongBladeChannel.css';
 // front page display for a category of songs
 
 const SongBladeChannel = ({ title, themeList, isLoaded, sessionUserId }) => {
-  const dispatch = useDispatch();
   const scrollRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -79,7 +76,7 @@ const SongBladeChannel = ({ title, themeList, isLoaded, sessionUserId }) => {
             {isLoaded &&
             themeList.map((song) => {
                 return (
-                  <SongBlade className='songBlade' song={song} sessionUserId={sessionUserId} key={`${song.title}` + `${song.id}`}/>
+                  <SongBlade song={song} sessionUserId={sessionUserId} key={`${song.title}` + `${song.id}`}/>
                 );
               })
             }

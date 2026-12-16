@@ -1,7 +1,5 @@
-import { NavLink, Route, useParams } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
-import { getSongs } from '../../store/song';
 
 import PlayButton from '../PlayButton';
 import HeartForm from '../HeartForm';
@@ -13,15 +11,6 @@ import { labelClip } from '../../foil/pack';
 import { artUrl } from '../../art';
 
 const SongBlade = ({song, sessionUserId}) => {
-  // console.log('songblade pass', songPass)
-  // const song = useSelector(state => state.song[songPass.id]);
-  // const songs = useSelector(state => state.song);
-  // const [songUrl, setSongUrl] = useState(song.url)
-  // const [hearted, setHearted] = useState(false);
-
-
-  const dispatch = useDispatch();
-
   // which collector's edition this song's pack belongs to (stable per song)
   const edition = editionOf(song.id);
 
@@ -50,12 +39,6 @@ const SongBlade = ({song, sessionUserId}) => {
     return () => watch.disconnect();
   }, []);
 
-  // converts google drive links to work for direct access
-  // let imageLink = '';
-  // if (song && song.imageUrl.startsWith('https://drive.google.com')) {
-  //   imageLink = 'https://drive.google.com/uc?export=download&id=' + song.imageUrl.split('/')[5];
-  // }
-
 
   return (
     <div ref={bladeRef} className={`songBlade edition${edition}`} data-pack={edition} data-foil='pack' data-foil-layer='back'>
@@ -67,7 +50,6 @@ const SongBlade = ({song, sessionUserId}) => {
           backgroundSize: 'cover',
           backgroundRepeat: 'no-repeat'
         }}>
-          {/* <div className='spacerDiv'></div> */}
           <div className='mainPlayButtonDiv'>
             <PlayButton target={song.id}/>
           </div>

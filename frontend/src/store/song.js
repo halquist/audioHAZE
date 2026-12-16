@@ -1,6 +1,4 @@
 import { csrfFetch } from './csrf';
-// import { Redirect } from "react-router-dom";
-// import { restoreUser } from './session';
 
 
 const LOAD = 'song/LOAD';
@@ -9,7 +7,6 @@ const LOAD_ONE = 'song/ADD_ONE';
 const SET_CURRENT = 'song/SET_CURRENT';
 const UPDATE = 'song/UPDATE';
 const REMOVE = 'song/REMOVE';
-const ADD_SONG_LIST = 'song/ADD_SONG_LIST';
 
 const load = (songs) => {
   return {
@@ -53,13 +50,6 @@ const remove = (song) => {
   }
 };
 
-const addSongList = (song) => {
-  return {
-    type: ADD_SONG_LIST,
-    song
-  }
-};
-
 
 let loading = null; // the request under way, shared by whatever else wants the songs
 
@@ -88,10 +78,6 @@ export const createSong = (song) => async (dispatch) => {
   formData.append('url', url);
   formData.append('userId', id);
   if (imageUrl){formData.append('imageUrl', imageUrl)};
-  // console.log('values here')
-  // for (const value of formData.keys()) {
-  //   console.log(value)
-  // }
 
   const response = await csrfFetch('/api/songs', {
     method: 'POST',
@@ -190,10 +176,7 @@ const songReducer = (state = initialState, action) => {
       case ADD:
         return { ...state, [action.song.id]: action.song, songList: withSong(state.songList, action.song) };
       case LOAD_ONE:
-        // const songList = state.songList;
-        //may need to add songlist loading here eventually
         const loadOneState = { ...state,  [action.song.id]: action.song }
-        // loadOneState.currentSong = action.song;
         return loadOneState;
       case UPDATE:
         return { ...state, [action.song.id]: action.song, songList: withSong(state.songList, action.song) };
@@ -206,11 +189,6 @@ const songReducer = (state = initialState, action) => {
         delete removeOneState[action.song.songId];
         removeOneState.songList = state.songList.filter(({ id }) => id !== action.song.songId);
         return removeOneState;
-      case ADD_SONG_LIST:
-        const addSongListState = { ...state }
-        addSongListState.songList.push(action.song);
-        addSongListState.songList = sortList(addSongListState.songList)
-        return addSongListState;
       default:
         return state;
     }

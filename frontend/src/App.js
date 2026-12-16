@@ -12,11 +12,9 @@ import LazerGrid from './components/LazerGrid';
 import AudioBar from './components/AudioBar';
 import Uploading from './components/UploadNewSongFormPage/Uploading';
 import DoneUploading from './components/UploadNewSongFormPage/DoneUploading';
-import HomeLoad from './components/HomeLoad';
 import FoilStage from './foil/FoilStage';
 
 import * as sessionActions from './store/session';
-import { getSongs } from './store/song';
 
 
 function App() {
@@ -42,12 +40,11 @@ function App() {
       <FoilStage />
       <Navigation isLoaded={isLoaded} />
       {uploading &&
-        <Uploading display={display} trigger={setDisplay} uploading={setUploading} />
+        <Uploading />
       }
       {display &&
         <DoneUploading display={display} trigger={setDisplay} uploading={setUploading} type={type} />
       }
-      {/* <HomeLoad /> */}
       {isLoaded && (
         <Switch location={songOpen ? behind.current : location}>
         <Route path='/' exact={true}>

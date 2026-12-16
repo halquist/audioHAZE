@@ -35,7 +35,7 @@ const CommentForm = ({ currentSong }) => {
         }
   };
 
-  const handleCancelClick = (e) => {
+  const handleCancelClick = () => {
     setShowCommentForm(false);
     setBody('');
   };

@@ -145,20 +145,9 @@ const PlaylistOptions = ({ playlist: opened, showTrigger, reloadTrigger }) => {
       e.stopPropagation()
     }}
     >
-      {/* <div className='editTopBar'> */}
         <div className='editPlaylistTitle'>
           Editing {playlist.title}
         </div>
-        {/* <div className='refreshButton'
-          onClick={(e) => {
-            e.preventDefault()
-            e.stopPropagation()
-            refresh()
-          }}
-        >
-          R
-        </div> */}
-      {/* </div> */}
     <div className='topBarEdit'>
       {deleteMenu()}
 

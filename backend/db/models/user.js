@@ -90,7 +90,6 @@ module.exports = (sequelize, DataTypes) => {
   };
 
   User.associate = function(models) {
-    // associations can be defined here
     User.hasMany(models.Song, { foreignKey: 'userId' })
     User.hasMany(models.Comment, { foreignKey: 'userId' })
     User.hasMany(models.Heart, { foreignKey: 'userId', onDelete: 'CASCADE', hooks: true })

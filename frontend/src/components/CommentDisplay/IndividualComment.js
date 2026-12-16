@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { useSelector, useDispatch} from "react-redux";
 import * as commentActions from "../../store/comment";
 
@@ -13,11 +13,8 @@ const IndividualComment = ({ comment }) => {
   if (sessionUser) {
     sessionUserId = sessionUser.id
   }
-  const handleSubmit = async (e) => {
-    const id = comment.id;
-    let deleteComment = await dispatch(commentActions.deleteComment( id ))
-      if (deleteComment.comment.message === 'Success') {
-      }
+  const handleSubmit = async () => {
+    await dispatch(commentActions.deleteComment(comment.id));
   };
 
   return(
@@ -28,7 +25,7 @@ const IndividualComment = ({ comment }) => {
       <div className='commentBody'>{comment.body}</div>
       {comment.userId === sessionUserId &&
         <div className='deleteDiv'>
-          <button onClick={(e) => handleSubmit(e)} id='deleteSongButton'>Delete Comment</button>
+          <button onClick={handleSubmit} id='deleteSongButton'>Delete Comment</button>
         </div>
       }
     </div>

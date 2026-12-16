@@ -1,11 +1,9 @@
 import React, { useState } from "react";
 import * as sessionActions from "../../store/session";
-import { useHistory } from "react-router-dom";
 import { useDispatch } from "react-redux";
 
 function LoginForm({ warning }) {
   const dispatch = useDispatch();
-  const history = useHistory();
 
   const [credential, setCredential] = useState("");
   const [password, setPassword] = useState("");
@@ -22,17 +20,13 @@ function LoginForm({ warning }) {
     );
   };
 
-  const demoSubmit = (e) => {
+  const demoSubmit = () => {
     return dispatch(sessionActions.login({ credential: 'Hiro_Protagonist', password: 'password'})).catch(
       async (res) => {
         const data = await res.json();
         if (data && data.errors) setErrors(data.errors);
       }
     );
-  }
-
-  const signUp = (e) => {
-    history.push(`/signup`)
   }
 
   return (

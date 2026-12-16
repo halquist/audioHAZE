@@ -23,7 +23,6 @@ module.exports = (sequelize, DataTypes) => {
   }, {});
 
   Playlist.createOne = async function ({ userId, title }) {
-    // console.log(title, '&&&&&&&&&&&&&&&&&&&&&&&')
     const playlist = await Playlist.create({
       userId,
       title
@@ -32,21 +31,16 @@ module.exports = (sequelize, DataTypes) => {
   }
 
   Playlist.delete = async function ( id ) {
-    // console.log('%%%%%%%%%%%%%%%', id)
     const playlistFind = await Playlist.findByPk(id)
     await playlistFind.destroy();
-    // console.log('destroyed ^^^^^^^^^^^^^^^^^^^')
     return {
       message: 'Success'
     }
   }
 
   Playlist.add = async function ( playlistId, songId ) {
-    // console.log('id id id', playlistId, songId)
     const playlist = await Playlist.findByPk(playlistId);
-    // const playlistArr = playlistFind.playlist;
     playlist.playlist = [...playlist.playlist, songId];
-    // playlist.playlist.push(songId);
     await playlist.save();
     return playlist;
   }
@@ -60,7 +54,6 @@ module.exports = (sequelize, DataTypes) => {
   }
 
   Playlist.associate = function(models) {
-    // associations can be defined here
     Playlist.belongsTo(models.User, { foreignKey: 'userId'})
     Playlist.belongsTo(models.Song, { foreignKey: 'playlist'})
   };

@@ -8,7 +8,7 @@ import PyramidLogo from '../Icon/PyramidLogo';
 import './Navigation.css';
 
 // the buttons are plates of the packs' foil (drawn into a canvas inside each one)
-export const PLATE = { 'data-foil': 'fill', 'data-foil-layer': 'back' };
+const PLATE = { 'data-foil': 'fill', 'data-foil-layer': 'back' };
 
 function Navigation({ isLoaded }){
   const sessionUser = useSelector(state => state.session.user);

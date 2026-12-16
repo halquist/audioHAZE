@@ -178,7 +178,7 @@ const BASE = 250; // css px, width of a front page pack
 const TEETH = Math.round(BASE / TOOTH);
 const SPLIT_LEFT = 7; // tooth where the top seal parts
 const SPLIT_RIGHT = 34; // tooth the peeled panel hinges on
-export const OPENING_DEPTH = 0.46; // of the width: how far down the pack is open
+const OPENING_DEPTH = 0.46; // of the width: how far down the pack is open
 const FLAP_SPREAD = 1.12; // the flap's element is this much wider than the pack
 
 /** Corners of the opening (a, c, b) and the loose tip of the peeled panel (d). */

@@ -13,24 +13,9 @@
 
 .audioBar {
   background-color: transparent;
-  /* position: absolute; */
-  /* left: 0; */
-  /* right: 0; */
-  /* bottom: 0; */
-  /* width: 100%; */
-  /* left: -100px; */
-  /* right: 10px; */
-  /* margin-left: -16px; */
-  /* bottom: 1000; */
-  /* display: flex; */
-  /* align-items: center; */
-  /* justify-content: center; */
   z-index: 100;
-  /* height: fit-content; */
-  /* pointer-events: none; */
 }
 
 #audioBar {
-  /* pointer-events: none; */
 
 }
