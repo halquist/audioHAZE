@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import SongBladeChannel from '../SongBladeChannel';
 import { getSongs } from '../../store/song';
@@ -11,12 +11,11 @@ const FrontPage = ({isLoaded}) => {
   const dispatch = useDispatch();
   const sessionUser = useSelector(state => state.session.user);
   const songList = useSelector(state => state.song.songList); // newest first
-  const [hearted, setHearted] = useState(false);
   const sessionUserId = sessionUser ? sessionUser.id : null;
 
   useEffect(() => {
     dispatch(getSongs());
-  }, [dispatch, hearted]);
+  }, [dispatch]);
 
   // The rows come straight from the store, so an upload, edit or deletion shows at once.
   const latest = songList.slice(0, ROW);
@@ -36,7 +35,7 @@ const FrontPage = ({isLoaded}) => {
     return [...songList].sort((songA, songB) => draws.current.get(songA.id) - draws.current.get(songB.id)).slice(0, ROW);
   }, [songList]);
 
-  const row = { isLoaded, sessionUserId, trigger: setHearted };
+  const row = { isLoaded, sessionUserId };
   return (
     <div className='mainFrontPageContent'>
       <SongBladeChannel title='Popular Tracks' themeList={popular} {...row} />

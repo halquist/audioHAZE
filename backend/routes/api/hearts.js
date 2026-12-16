@@ -47,8 +47,8 @@ router.delete(
   requireAuth,
   asyncHandler( async (req, res) => {
     // the form sends the whole heart
-    const { id, songId } = await findOwned(Heart, req.body.id?.id, req.user);
-    const heart = await Heart.deleteHeart({ id: { id } });
+    const { songId } = await findOwned(Heart, req.body.id?.id, req.user);
+    const heart = await Heart.unlike({ userId: req.user.id, songId });
     const findSong = await Song.findByPk(songId, {
       include: [
         { model: User },

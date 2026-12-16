@@ -9,10 +9,10 @@ const httpError = (status, message) => {
 const MAX_ID = 2147483647; // the largest a Postgres integer column holds
 
 /** The row with this id, or a 404 rather than a database error. */
-const findOr404 = async (Model, id) => {
+const findOr404 = async (Model, id, options) => {
   const number = typeof id === 'string' ? Number(id) : id;
   const valid = Number.isInteger(number) && number > 0 && number <= MAX_ID;
-  const row = valid ? await Model.findByPk(number) : null;
+  const row = valid ? await Model.findByPk(number, options) : null;
   if (!row) throw httpError(404, `${Model.name} not found`);
   return row;
 };

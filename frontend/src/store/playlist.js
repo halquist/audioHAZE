@@ -1,25 +1,17 @@
 import { csrfFetch } from './csrf';
 
 const LOAD = 'playlist/LOAD'
-const LOAD_ONE = 'playlist/LOAD_ONE'
 const ADD = 'playlist/ADD'
 const REMOVE = 'playlist/REMOVE'
 const ADD_SONG = 'playlist/ADDSONG'
 const SET_CURRENT = 'playlist/SET_CURRENT'
-const GET_SONGS = 'playlist/GET_SONGS'
 const REMOVE_SONG = 'playlist/REMOVE_SONG'
+const SONG_DELETED = 'song/REMOVE' // from the song store
 
 const load = (playlists) => {
   return {
     type: LOAD,
     playlists
-  }
-}
-
-const loadOne = (playlist) => {
-  return {
-    type: LOAD_ONE,
-    playlist
   }
 }
 
@@ -44,10 +36,10 @@ const addSong = (data, songId) => {
   }
 }
 
-const removeSong = (index, playlistId) => {
+const removeSong = (songId, playlistId) => {
   return {
     type: REMOVE_SONG,
-    payload: {index, playlistId}
+    payload: {songId, playlistId}
   }
 }
 
@@ -58,28 +50,10 @@ const currentPlaylist = (playlist) => {
   }
 }
 
-const getSongs = (playlist) => {
-  return {
-    type: GET_SONGS,
-    playlist
-  }
-}
-
-
-
 // load playlists for a specific user
 export const getPlaylists = (userId) => async (dispatch) => {
   const id = parseInt(userId, 10);
   const response = await csrfFetch(`/api/playlists/user/${id}`)
-  const playlists = await response.json()
-  await dispatch(load(playlists))
-  return playlists
-}
-
-// load specific playlist
-export const getOnePlaylist = (playlist) => async (dispatch) => {
-  const id = parseInt(playlist.id, 10);
-  const response = await csrfFetch(`/api/playlists/${id}`)
   const playlists = await response.json()
   await dispatch(load(playlists))
   return playlists
@@ -141,15 +115,13 @@ export const addToPlaylist = (userId, playlistId, songId) => async (dispatch) =>
   return data;
 }
 
-export const removeFromPlaylist = (userId, index, playlistId, songId) => async (dispatch) => {
+export const removeFromPlaylist = (playlistId, songId) => async (dispatch) => {
   const response = await csrfFetch('/api/playlists/remove', {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      userId,
-      index,
       playlistId,
       songId
     })
@@ -157,7 +129,7 @@ export const removeFromPlaylist = (userId, index, playlistId, songId) => async (
 
   const data = await response.json();
   // console.log('store data', data)
-  await dispatch(removeSong(data.index2, playlistId));
+  await dispatch(removeSong(songId, playlistId));
   return data.updatePlaylist;
 }
 
@@ -170,70 +142,46 @@ export const selectCurrentPlaylist = (playlist) => async dispatch => {
   return current
 }
 
-// get the songs from the current playlist
-export const getPlaylistSongs = (playlist) => async dispatch => {
-  if (playlist.playlist.length) {
-    const playlistArr = playlist.playlist
-    const songArr = []
-    for (let i = 0; i < playlistArr.length; i++) {
-      const sendId = parseInt(playlistArr[i], 10);
-      const response = await fetch(`/api/songs/${sendId}`)
-      if (response) {
-        const data = await response.json();
-        songArr.push(data)
-      }
-    }
-    return songArr;
-  } else {
-    return 'empty'
-  }
+// get the songs in a playlist, without any that no longer exist
+export const getPlaylistSongs = (playlist) => async () => {
+  const songs = await Promise.all(playlist.playlist.map(async (id) => {
+    const response = await fetch(`/api/songs/${id}`);
+    return response.ok ? response.json() : null;
+  }));
+  return songs.filter(Boolean);
 }
 
 const initialState = {playlistList: [], currentPlaylist: {}};
 
+// changes the songs of the playlists `which` picks, in the list and if playing
+const changeSongs = (state, which, change) => {
+  const to = (each) => (each.playlist && which(each) ? { ...each, playlist: change(each.playlist) } : each);
+  return { ...state, playlistList: state.playlistList.map(to), currentPlaylist: to(state.currentPlaylist) };
+}
+
 const playlistsReducer = (state = initialState, action) => {
-  let newState
-  let index
   switch(action.type) {
     case LOAD:
-      newState = {...state}
-      // newState = {playlistList: []}
-      action.playlists.forEach(playlist => {
-        newState[playlist.id] = playlist
-      })
-      newState.playlistList = action.playlists
-      return newState;
-    case ADD:
-      newState = {...state}
-      newState[action.playlist.id] = action.playlist
-      return newState;
+      return {
+        ...state,
+        playlistList: action.playlists,
+        currentPlaylist: action.playlists.find(({ id }) => id === state.currentPlaylist.id) || state.currentPlaylist
+      };
+    case ADD: // newest first, as they are loaded
+      return { ...state, playlistList: [action.playlist, ...state.playlistList] };
     case REMOVE:
-      newState = {...state}
-      // console.log('store playlist', action.playlist)
-      delete newState[action.playlist.id]
-      return newState;
+      return { ...state, playlistList: state.playlistList.filter(({ id }) => id !== action.playlist) };
     case ADD_SONG:
-      newState = {...state}
-      // console.log(newState)
-      index = action.payload.data.id
-      newState[index].playlist.push(action.payload.songId)
-      // console.log('store', index, state.currentPlaylist.id, newState[index].playlist)
-      if (index === state.currentPlaylist.id) {
-        newState.currentPlaylist = newState[index]
-      }
-      return newState;
-    case REMOVE_SONG:
-      newState = {...state}
-      index = action.payload.playlistId
-      newState[action.payload.playlistId].playlist.splice(action.payload.index, 1)
-      if (index === state.currentPlaylist.id) {
-        newState.currentPlaylist = newState[index]
-      }
-      return newState
+      return changeSongs(state, ({ id }) => id === action.payload.data.id, (songs) => [...songs, action.payload.songId]);
+    case REMOVE_SONG: // the first of them, as on the server
+      return changeSongs(state, ({ id }) => id === action.payload.playlistId, (songs) => {
+        const index = songs.indexOf(action.payload.songId);
+        return songs.filter((_, i) => i !== index);
+      });
+    case SONG_DELETED:
+      return changeSongs(state, () => true, (songs) => songs.filter((id) => id !== action.song.songId));
     case SET_CURRENT:
-      newState = {...state}
-      newState.currentPlaylist = action.playlist
-      return newState
+      return { ...state, currentPlaylist: action.playlist };
     default:
       return state;
   }

@@ -21,6 +21,12 @@ import SongModal from './SongModal';
 import { editionOf } from '../SongBlade/edition';
 import { artUrl } from '../../art';
 
+const MESSAGES = {
+  loading: 'Opening pack...',
+  missing: 'This song is no longer here',
+  failed: 'This song could not be opened. Please try again later.',
+};
+
 const SongDetail = ({ closeTo, isLoaded, setUploading, uploading, display, setType }) => {
   const history = useHistory();
   const sessionUser = useSelector(state => state.session.user);
@@ -28,20 +34,9 @@ const SongDetail = ({ closeTo, isLoaded, setUploading, uploading, display, setTy
   const { songId } = useParams();
   const song = useSelector(state => state.song[songId]);
   const allSongs = useSelector(state => state.song);
-  // const hearts = song.Hearts;
-  // const heartsList = hearts.heartList;
-
-  const [currentSong, setCurrentSong] = useState(song);
-  const [hearted, setHearted] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [status, setStatus] = useState('loading');
   const [showEditForm, setShowEditForm] = useState(false);
   const [showDeleteForm, setShowDeleteForm] = useState(false);
-  const [rerender, setRerender] = useState(false);
-  const [image, setImage] = useState(song?.imageUrl)
-
-  const [trigger, setTrigger] = useState(false);
-
-
 
   let sessionUserId = null;
   if (sessionUser) {
@@ -49,59 +44,15 @@ const SongDetail = ({ closeTo, isLoaded, setUploading, uploading, display, setTy
   }
 
 
-  useEffect(()=> {
-    dispatch(getSongs())
+  useEffect(() => {
+    dispatch(getSongs()) // one of them shows inside the wrapper
     dispatch(getOneSong(songId))
-      .then((ret) => {
-        setCurrentSong(ret)
-        setImage(ret.imageUrl)
+      .then(async (found) => {
+        if (found) await dispatch(getComments(songId));
+        setStatus(found ? 'ready' : 'missing');
       })
-      .then(() => {
-        dispatch(getComments(songId));
-      })
-      .then(() => {
-        setLoaded(true)
-      })
-    }, []);
-
-  useEffect(()=> {
-    dispatch(getOneSong(songId))
-      .then((ret) => {
-        setCurrentSong(ret)
-        setImage(ret.imageUrl)
-      })
-      .then(() => {
-        dispatch(getComments(songId));
-      })
-      .then(() => {
-        setLoaded(true)
-      })
-    }, [dispatch, songId, hearted, rerender]);
-
-    useEffect(() => {
-
-    },[currentSong])
-
-    useEffect(() => {
-      dispatch(getOneSong(songId))
-      .then((ret) => {
-        setCurrentSong(ret)
-        setImage(ret.imageUrl)
-      })
-      .then(() => {
-        setLoaded(true)
-      })
-    }, [hearted])
-
-
-    // for (let i = 0; i < heartsList.length; i++) {
-    //   if (heartsList[i].userId === sessionUserId) {
-    //     hearted = true;
-    //     thisHeart = heartsList[i]
-    //     break;
-    //   }
-    //   hearted = false;
-    // }
+      .catch(() => setStatus('failed'));
+  }, [dispatch, songId]);
 
   const edition = editionOf(Number(songId));
   // art of the card showing inside the wrapper
@@ -109,39 +60,39 @@ const SongDetail = ({ closeTo, isLoaded, setUploading, uploading, display, setTy
   const insideSong = others[Number(songId) % (others.length || 1)];
   const inside = insideSong && artUrl(insideSong.id, insideSong.imageUrl, 520);
   const close = () => history.push(closeTo);
-  const ready = currentSong && loaded;
+  const ready = song && status === 'ready';
 
   return (
     <SongModal edition={edition} inside={inside} onClose={close}>
-      {!ready && <div className='cardLoading'>Opening pack...</div>}
+      {!ready && <div className='cardLoading'>{MESSAGES[status] || MESSAGES.loading}</div>}
       {ready &&
       <article className={`songCard edition${edition}`}>
         <header className='cardHead'>
           {isLoaded &&
           <>
-            <h2 id='songTitle' data-foil='text' data-foil-layer='modal-front'>{currentSong.title}</h2>
-            {currentSong.User &&
-              <div id='songArtist'>{currentSong.User.username}</div>
+            <h2 id='songTitle' data-foil='text' data-foil-layer='modal-front'>{song.title}</h2>
+            {song.User &&
+              <div id='songArtist'>{song.User.username}</div>
             }
           </>
           }
         </header>
 
-        <div className='cardArt' role='img' aria-label={`Artwork for ${currentSong.title}`}
+        <div className='cardArt' role='img' aria-label={`Artwork for ${song.title}`}
           data-foil='fill overlay' data-amount='0.64' data-foil-layer='modal-front'
-          style={{ backgroundImage: `url("${artUrl(currentSong.id, image, 800)}")` }} />
+          style={{ backgroundImage: `url("${artUrl(song.id, song.imageUrl, 800)}")` }} />
 
         <div className='cardActions'>
-          <PlayButton target={currentSong.id} layer='modal-back'/>
+          <PlayButton target={song.id} layer='modal-back'/>
           <div className='heartContainerPush'>
-            <PlaylistPlus songId={currentSong.id} />
+            <PlaylistPlus songId={song.id} />
             <div className='heartContainerFront'>
-              <HeartForm target={currentSong} sessionUserId={sessionUserId} trigger={setHearted}/>
+              <HeartForm target={song} sessionUserId={sessionUserId}/>
             </div>
           </div>
         </div>
 
-        { sessionUserId === currentSong.userId &&
+        { sessionUserId === song.userId &&
         <>
           <div id='editDeleteDiv'>
             <button onClick={() => {
@@ -155,16 +106,16 @@ const SongDetail = ({ closeTo, isLoaded, setUploading, uploading, display, setTy
               }} id='deleteSongButton'>Delete Song</button>
           </div>
           {showEditForm &&
-          <EditSongForm currentSong={currentSong} trigger={setShowEditForm} rerender={setRerender} setUploading={setUploading} uploading={uploading} display={display} setType={setType} />
+          <EditSongForm currentSong={song} trigger={setShowEditForm} setUploading={setUploading} uploading={uploading} display={display} setType={setType} />
           }
           {showDeleteForm &&
-          <DeleteSong currentSong={currentSong} trigger={setShowDeleteForm}/>
+          <DeleteSong currentSong={song} trigger={setShowDeleteForm}/>
           }
         </>
         }
 
         {sessionUser ?
-        <CommentForm currentSong={currentSong}/> :
+        <CommentForm currentSong={song}/> :
         <LoginFormModalButton displayText='Leave Comment' warning='Please Log In to Leave a Comment' passId='commentLoginButton'/>
         }
 

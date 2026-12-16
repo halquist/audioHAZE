@@ -12,7 +12,7 @@ import { editionOf } from './edition';
 import { labelClip } from '../../foil/pack';
 import { artUrl } from '../../art';
 
-const SongBlade = ({song, sessionUserId, trigger}) => {
+const SongBlade = ({song, sessionUserId}) => {
   // console.log('songblade pass', songPass)
   // const song = useSelector(state => state.song[songPass.id]);
   // const songs = useSelector(state => state.song);
@@ -74,7 +74,7 @@ const SongBlade = ({song, sessionUserId, trigger}) => {
             <div className='heartContainerPush'>
               <PlaylistPlus songId={song.id} />
               <div className='heartContainerFront'>
-                <HeartForm target={song} sessionUserId={sessionUserId} trigger={trigger} />
+                <HeartForm target={song} sessionUserId={sessionUserId} />
               </div>
             </div>
         </div>

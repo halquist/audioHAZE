@@ -33,6 +33,12 @@ for (const Model of [User, Song, Comment, Heart, Playlist]) {
     const id = Math.max(0, ...table(Model).keys()) + 1;
     return put(Model, { id, ...values });
   };
+  const matching = (where) => [...table(Model).values()].filter((row) => (
+    Object.entries(where).every(([key, value]) => [].concat(value).map(String).includes(String(row[key])))
+  ));
+  Model.findAll = async ({ where = {} } = {}) => matching(where);
+  Model.findOne = async ({ where }) => matching(where)[0] ?? null;
+  Model.destroy = async ({ where }) => matching(where).forEach((row) => table(Model).delete(row.id));
   Model.prototype.save = async function save() { return this; };
   Model.prototype.destroy = async function destroy() { table(Model).delete(this.id); };
 }
@@ -100,7 +106,7 @@ async function send(method, path, body, user = ANN) {
       'XSRF-Token': csrf.token,
       ...(form ? {} : { 'Content-Type': 'application/json' }),
     },
-    body: form ? body : JSON.stringify(body ?? {}),
+    body: method === 'GET' ? undefined : form ? body : JSON.stringify(body ?? {}),
   });
   return { status: res.status, body: await res.json() };
 }
@@ -209,6 +215,41 @@ test('removing a song that is not in the playlist leaves it alone', async () => 
   rows.Playlist.get(1).playlist = [1];
   assert.equal((await send('PUT', '/playlists/remove', { playlistId: 1, songId: 2 })).status, 404);
   assert.deepEqual(rows.Playlist.get(1).playlist, [1]);
+});
+
+test('liking a song twice leaves one like', async () => {
+  const first = await send('POST', '/hearts', { songId: 2 });
+  const second = await send('POST', '/hearts', { songId: 2 });
+  assert.equal(second.status, 200);
+  assert.equal(second.body.findHeart.id, first.body.findHeart.id);
+  assert.equal([...rows.Heart.values()].filter((h) => h.songId === 2).length, 1);
+});
+
+test('a like that loses the race to another answers with that one', async (t) => {
+  t.mock.method(Heart, 'create', async (values) => {
+    put(Heart, { id: 50, ...values });
+    throw Object.assign(new Error('taken'), { name: 'SequelizeUniqueConstraintError' });
+  });
+  const res = await send('POST', '/hearts', { songId: 2 });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.findHeart.id, 50);
+});
+
+test('unliking clears your doubles and nobody else\'s like', async () => {
+  put(Heart, { id: 3, userId: ANN, songId: 1 });
+  assert.equal((await send('DELETE', '/hearts', { id: { id: 1 } })).status, 200);
+  assert.deepEqual([...rows.Heart.keys()], [2]);
+});
+
+test('deleted songs are left out of playlists', async () => {
+  rows.Playlist.get(1).playlist = [99, 1, 2, 1];
+  const { body } = await send('GET', `/playlists/user/${ANN}`);
+  assert.deepEqual(body.map((p) => p.playlist), [[1, 2, 1]]);
+});
+
+test('a song that is not there is a 404', async () => {
+  assert.equal((await send('GET', '/songs/1')).body.title, 'Hers');
+  for (const id of ['99', '0', '-1', 'abc']) assert.equal((await send('GET', `/songs/${id}`)).status, 404, id);
 });
 
 // ---- uploads

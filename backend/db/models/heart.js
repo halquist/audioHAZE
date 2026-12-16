@@ -11,22 +11,27 @@ module.exports = (sequelize, DataTypes) => {
     },
   }, {});
 
+  /** Likes a song once, however many times it is asked to. */
   Heart.createHeart = async function ({ userId, songId }) {
-    const newHeart = await Heart.create({
-      userId,
-      songId
-    });
-    return await Heart.findByPk(newHeart.id);
+    const where = { userId, songId };
+    const already = await Heart.findOne({ where });
+    if (already) return already;
+    try {
+      return await Heart.create(where);
+    } catch (error) {
+      // another request got there between the two
+      if (error.name !== 'SequelizeUniqueConstraintError') throw error;
+      return await Heart.findOne({ where });
+    }
   };
 
-  Heart.deleteHeart = async function ({ id }) {
-    const heart = await Heart.findByPk(id.id);
-    await heart.destroy();
+  /** Takes back every like this person gave the song: there used to be doubles. */
+  Heart.unlike = async function ({ userId, songId }) {
+    await Heart.destroy({ where: { userId, songId } });
     return {
       message: 'Success'
     }
   }
-
 
   Heart.associate = function(models) {
     // associations can be defined here

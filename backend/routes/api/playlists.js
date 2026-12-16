@@ -10,6 +10,16 @@ const { handleValidationErrors } = require('../../utils/validation');
 
 const router = express.Router();
 
+// Playlists hold song ids, which stay behind when a song is deleted.
+const withoutDeleted = async (playlists) => {
+  const id = [...new Set(playlists.flatMap((each) => each.playlist))];
+  const songs = await Song.findAll({ where: { id }, attributes: ['id'] });
+  const there = new Set(songs.map((song) => song.id));
+  return playlists.map((each) => ({
+    ...each.toJSON(), playlist: each.playlist.filter((songId) => there.has(songId)),
+  }));
+};
+
 // get all playlists for a user
 router.get(
   '/user/:id(\\d+)',
@@ -24,7 +34,7 @@ router.get(
       ],
       order: [['createdAt', 'DESC']],
     });
-    return res.json(playlists);
+    return res.json(await withoutDeleted(playlists));
   })
 );
 
@@ -42,7 +52,7 @@ router.get(
       ],
       order: [['createdAt', 'DESC']],
     });
-    return res.json(playlists);
+    return res.json(await withoutDeleted(playlists));
   })
 );
 

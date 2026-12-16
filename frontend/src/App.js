@@ -32,7 +32,9 @@ function App() {
   if (!songOpen) behind.current = location;
 
   useEffect(() => {
-    dispatch(sessionActions.restoreUser()).then(() => setIsLoaded(true));
+    dispatch(sessionActions.restoreUser())
+      .catch(() => {}) // carry on signed out rather than show nothing
+      .then(() => setIsLoaded(true));
   }, [dispatch]);
 
   return (

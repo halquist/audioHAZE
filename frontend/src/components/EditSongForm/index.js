@@ -6,7 +6,7 @@ import Uploading from "../UploadNewSongFormPage/Uploading";
 
 import './EditSongForm.css';
 
-const EditSongForm = ({ currentSong, trigger, rerender, setUploading, uploading, display, setType }) => {
+const EditSongForm = ({ currentSong, trigger, setUploading, uploading, display, setType }) => {
   const dispatch = useDispatch();
   const [title, setTitle] = useState(currentSong.title);
   const [url, setUrl] = useState(currentSong.url);
@@ -30,7 +30,6 @@ const EditSongForm = ({ currentSong, trigger, rerender, setUploading, uploading,
           await showFailure(res, 'Your edit');
         });
         if (updateSong) {
-          rerender((prev) => !prev)
           setUploading(false);
           trigger(false);
           display(`/songs/${updateSong.findSong.id}`)

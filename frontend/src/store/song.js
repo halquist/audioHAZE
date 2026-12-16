@@ -39,7 +39,7 @@ const currentSong = (song) => {
   }
 };
 
-const update = (song) => {
+export const update = (song) => {
   return {
     type: UPDATE,
     song
@@ -134,21 +134,25 @@ export const deleteSong = (id) => async (dispatch) => {
   return data;
 }
 
-// loads a particular song into the store
+// loads a particular song into the store. Gives null if there is no such song
 export const getOneSong = (id) => async dispatch => {
-  const sendId = parseInt(id, 10);
-  const response = await fetch(`/api/songs/${sendId}`)
+  const response = await fetch(`/api/songs/${parseInt(id, 10)}`)
+  if (response.status === 404) return null;
+  if (!response.ok) throw response;
   const song = await response.json();
-    await dispatch(loadOneSong(song));
+  dispatch(loadOneSong(song));
   return song;
 }
 
-// sets the current song to play in the media bar
+let asked = 0; // only the song asked for last is played, whichever arrives last
+
+// sets the current song to play in the media bar, and gives whether it could be
 export const selectCurrentSong = (id) => async dispatch => {
-  const songId = parseInt(id, 10);
-  const response = await fetch(`/api/songs/${songId}`)
-  const song = await response.json();
-  await dispatch(currentSong(song));
+  asked += 1;
+  const mine = asked;
+  const song = await dispatch(getOneSong(id)).catch(() => null);
+  if (song && mine === asked) dispatch(currentSong(song));
+  return Boolean(song);
 }
 
 // returns an array of songs ordered by created date, descending
@@ -171,8 +175,8 @@ const songReducer = (state = initialState, action) => {
           allSongs[song.id] = song
         });
         return {
-          ...allSongs,
           ...state,
+          ...allSongs,
           songList: sortList(action.songs)
         }
       case ADD:
@@ -191,7 +195,7 @@ const songReducer = (state = initialState, action) => {
         return setCurrentState;
       case REMOVE:
         const removeOneState = { ...state }
-        delete removeOneState[action.id];
+        delete removeOneState[action.song.songId];
         removeOneState.songList = state.songList.filter(({ id }) => id !== action.song.songId);
         return removeOneState;
       case ADD_SONG_LIST:

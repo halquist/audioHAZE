@@ -2,7 +2,7 @@ const express = require('express');
 const asyncHandler = require('express-async-handler');
 
 const { requireAuth } = require('../../utils/auth');
-const { httpError, findOwned } = require('../../utils/errors');
+const { httpError, findOr404, findOwned } = require('../../utils/errors');
 const { Song, User, Heart } = require('../../db/models');
 const { check } = require('express-validator');
 const { handleValidationErrors } = require('../../utils/validation');
@@ -30,8 +30,7 @@ router.get(
 router.get(
   '/:id',
   asyncHandler( async (req, res) => {
-    const songId = req.params.id;
-    const song = await Song.findByPk(songId, {
+    const song = await findOr404(Song, req.params.id, {
       include: [
         { model: User },
         { model: Heart }

@@ -8,7 +8,7 @@ import './SongBladeChannel.css';
 
 // front page display for a category of songs
 
-const SongBladeChannel = ({ title, themeList, isLoaded, sessionUserId, trigger }) => {
+const SongBladeChannel = ({ title, themeList, isLoaded, sessionUserId }) => {
   const dispatch = useDispatch();
   const scrollRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -79,7 +79,7 @@ const SongBladeChannel = ({ title, themeList, isLoaded, sessionUserId, trigger }
             {isLoaded &&
             themeList.map((song) => {
                 return (
-                  <SongBlade className='songBlade' song={song} sessionUserId={sessionUserId} key={`${song.title}` + `${song.id}`} trigger={trigger}/>
+                  <SongBlade className='songBlade' song={song} sessionUserId={sessionUserId} key={`${song.title}` + `${song.id}`}/>
                 );
               })
             }
