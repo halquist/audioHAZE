@@ -53,9 +53,8 @@ module.exports = (sequelize, DataTypes) => {
 
   Playlist.remove = async function ( playlistId, index ) {
     const playlistFind = await Playlist.findByPk(playlistId);
-    playlistFind.playlist.splice(index, 1);
-    const newPlaylist = playlistFind.playlist
-    playlistFind.playlist = newPlaylist
+    // a new array: one changed in place does not look changed, and is not saved
+    playlistFind.playlist = playlistFind.playlist.filter((_, at) => at !== index);
     await playlistFind.save();
     return playlistFind;
   }

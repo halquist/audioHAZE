@@ -6,6 +6,16 @@ const password = db.password || null;
 const database = db.database;
 const host = db.host;
 
+// Any sslmode (or ssl) in the address would replace the ssl settings below, and turn
+// away the certificates that some hosts sign themselves. The connection is encrypted
+// either way.
+const withoutSsl = (address) => {
+  if (!address) return address;
+  const [start, query] = address.split('?');
+  const kept = (query || '').split('&').filter((each) => each && !/^ssl(mode)?=/.test(each));
+  return kept.length ? `${start}?${kept.join('&')}` : start;
+};
+
 module.exports = {
   development: {
     username,
@@ -16,7 +26,7 @@ module.exports = {
     seederStorage: 'sequelize'
   },
   production: {
-    use_env_variable: 'DATABASE_URL',
+    url: withoutSsl(process.env.DATABASE_URL),
     dialect: 'postgres',
     seederStorage: 'sequelize',
     dialectOptions: {

@@ -6,8 +6,8 @@ module.exports = {
       DELETE FROM "Hearts" AS extra USING "Hearts" AS first
       WHERE extra."userId" = first."userId" AND extra."songId" = first."songId" AND extra.id > first.id
     `, { transaction });
-    await queryInterface.addConstraint('Hearts', ['userId', 'songId'], {
-      type: 'unique', name: 'hearts_one_each', transaction,
+    await queryInterface.addConstraint('Hearts', {
+      fields: ['userId', 'songId'], type: 'unique', name: 'hearts_one_each', transaction,
     });
   }),
   down: (queryInterface) => queryInterface.removeConstraint('Hearts', 'hearts_one_each')

@@ -217,6 +217,15 @@ test('removing a song that is not in the playlist leaves it alone', async () => 
   assert.deepEqual(rows.Playlist.get(1).playlist, [1]);
 });
 
+test('taking a song out of a playlist is seen as a change, so it is saved', async (t) => {
+  put(Playlist, { id: 1, title: 'Mix', userId: ANN, playlist: [1, 2, 1] });
+  const changed = [];
+  t.mock.method(Playlist.prototype, 'save', async function save() { changed.push(this.changed()); return this; });
+  const { body } = await send('PUT', '/playlists/remove', { playlistId: 1, songId: 1 });
+  assert.deepEqual(body.updatePlaylist.playlist, [2, 1]);
+  assert.deepEqual(changed, [['playlist']]);
+});
+
 test('liking a song twice leaves one like', async () => {
   const first = await send('POST', '/hearts', { songId: 2 });
   const second = await send('POST', '/hearts', { songId: 2 });
