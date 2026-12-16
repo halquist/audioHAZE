@@ -9,7 +9,7 @@ const os = require('os');
 const path = require('path');
 
 const { Song } = require('../../db/models');
-const { s3, NAME_OF_BUCKET } = require('../../awsS3');
+const { saveToBucket, NAME_OF_BUCKET } = require('../../awsS3');
 const { isLocal, readLocal } = require('../../utils/localUploads');
 
 let sharp = null;
@@ -62,15 +62,7 @@ async function make(url, width, name, file) {
   if (there?.ok) return saved.set(name, address);
   const Body = await fs.readFile(file).catch(() => resize(url, width, file));
   // not waited for: whoever asked can have the picture from this server meanwhile
-  s3.upload({
-    Bucket: NAME_OF_BUCKET,
-    Key,
-    Body,
-    ACL: 'public-read',
-    ContentType: 'image/webp',
-    CacheControl: FOREVER,
-  })
-    .promise()
+  saveToBucket({ Key, Body, ContentType: 'image/webp', CacheControl: FOREVER })
     .then(() => saved.set(name, address))
     .catch((error) => console.warn('Could not save', Key, 'to the bucket:', error.message));
 }

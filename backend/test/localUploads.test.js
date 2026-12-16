@@ -16,7 +16,7 @@ const { s3, singlePublicFileUpload } = require('../awsS3');
 const { Song } = require('../db/models');
 const app = require('../app');
 
-s3.upload = () => { throw new Error('nothing should go to the bucket'); };
+s3.send = async () => { throw new Error('nothing should go to the bucket'); };
 const server = app.listen(0, '127.0.0.1');
 const at = (address) => fetch(`http://127.0.0.1:${server.address().port}${address}`);
 

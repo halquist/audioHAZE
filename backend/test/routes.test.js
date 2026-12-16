@@ -43,12 +43,7 @@ for (const Model of [User, Song, Comment, Heart, Playlist]) {
   Model.prototype.destroy = async function destroy() { table(Model).delete(this.id); };
 }
 User.scope = () => User;
-s3.upload = (params) => ({
-  promise: async () => {
-    stored.push(params);
-    return { Location: `https://bucket.test/${params.Key}` };
-  },
-});
+s3.send = async ({ input }) => { stored.push(input); };
 
 function put(Model, values) {
   const row = Model.build(values, { isNewRecord: false, raw: true });
@@ -276,6 +271,10 @@ test('a song is stored under a name and type taken from its contents', async () 
   assert.deepEqual(stored.map((s) => s.ContentType), ['audio/mpeg', 'image/png']);
   assert.match(stored[0].Key, /^\d+-[0-9a-f-]{36}\.mp3$/);
   assert.match(stored[1].Key, /\.png$/);
+  assert.deepEqual(stored.map((s) => s.ACL), ['public-read', 'public-read']); // or nobody can play them
+  const bucket = 'https://neoeononebucket.s3.us-east-2.amazonaws.com';
+  assert.equal(res.body.findSong.url, `${bucket}/${stored[0].Key}`);
+  assert.equal(res.body.findSong.imageUrl, `${bucket}/${stored[1].Key}`);
 });
 
 test('files stored in the same millisecond get different names', async (t) => {
@@ -304,6 +303,23 @@ test('a new song needs a song file; an edit does not', async () => {
   assert.equal(edit.status, 200);
   assert.equal(edit.body.findSong.title, 'Renamed');
   assert.equal(edit.body.findSong.url, 'a.mp3');
+});
+
+test('resized artwork is saved to the bucket, then sent from there', async (t) => {
+  const picture = await require('sharp')({ create: { width: 900, height: 900, channels: 3, background: 'red' } }).png().toBuffer();
+  const real = fetch;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (String(url).startsWith(base)) return real(url, options);
+    return options?.method === 'HEAD' ? new Response(null, { status: 404 }) : new Response(picture);
+  });
+  put(Song, { id: 3, title: 'Art', url: 'a.mp3', imageUrl: `https://pictures.test/${Date.now()}.png`, userId: ANN });
+  const get = () => fetch(`${base}/images/3?w=520`, { redirect: 'manual' });
+  await (await get()).arrayBuffer(); // the picture itself, if it is ready before it is saved
+  const [{ Key, ACL, ContentType, CacheControl, Body }] = stored;
+  assert.equal((await require('sharp')(Body).metadata()).width, 520);
+  assert.match(Key, /^resized\/v1\/[0-9a-f]{40}-520\.webp$/);
+  assert.deepEqual([ACL, ContentType, CacheControl], ['public-read', 'image/webp', 'public, max-age=31536000, immutable']);
+  assert.equal((await get()).headers.get('location'), `https://neoeononebucket.s3.amazonaws.com/${Key}`);
 });
 
 test('refused files do not use up the daily uploads', async () => {

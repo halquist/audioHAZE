@@ -1,19 +1,30 @@
-const AWS = require("aws-sdk");
+const { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
 const { randomUUID } = require("crypto");
-const { keepLocally, saveLocally } = require("./utils/localUploads");
-// name of your bucket here
-const NAME_OF_BUCKET = "neoeononebucket";
-
 const multer = require("multer");
+const { keepLocally, saveLocally } = require("./utils/localUploads");
+
+const NAME_OF_BUCKET = "neoeononebucket";
+const REGION = "us-east-2"; // where the bucket is
 
 //  make sure to set environment variables in production for:
 //  AWS_ACCESS_KEY_ID
 //  AWS_SECRET_ACCESS_KEY
 //  and aws will automatically use those environment variables
 
-const s3 = new AWS.S3({ apiVersion: "2006-03-01" });
+const s3 = new S3Client({ region: REGION });
 
-// --------------------------- Public UPLOAD ------------------------
+/** Saves a file to the bucket for anyone to read, and gives its address. */
+const saveToBucket = async ({ Key, Body, ContentType, CacheControl }) => {
+  await s3.send(new PutObjectCommand({
+    Bucket: NAME_OF_BUCKET,
+    Key,
+    Body,
+    ACL: "public-read",
+    ContentType,
+    CacheControl,
+  }));
+  return `https://${NAME_OF_BUCKET}.s3.${REGION}.amazonaws.com/${Key}`;
+};
 
 const singlePublicFileUpload = async (file) => {
   // kind: what the file was found to be (utils/uploadLimits.js), whatever its name says
@@ -21,85 +32,17 @@ const singlePublicFileUpload = async (file) => {
   // the date in ms, and something random as two can arrive in the same one
   const Key = `${Date.now()}-${randomUUID()}.${kind.extension}`;
   if (keepLocally) return saveLocally(Key, buffer);
-  const uploadParams = {
-    Bucket: NAME_OF_BUCKET,
-    Key,
-    Body: buffer,
-    ACL: "public-read",
-    ContentType: kind.type,
-  };
-  const result = await s3.upload(uploadParams).promise();
-
-  // save the name of the file in your bucket as the key in your database to retrieve for later
-  return result.Location;
+  // the address is kept in the database, to find the file by later
+  return saveToBucket({ Key, Body: buffer, ContentType: kind.type });
 };
 
-const multiplePublicFileUpload = async (files) => {
-  return await Promise.all(
-    files.map((file) => {
-      return singlePublicFileUpload(file);
-    })
-  );
-};
-
-// --------------------------- Private UPLOAD ------------------------
-
-const singlePrivateFileUpload = async (file) => {
-  const { originalname, mimetype, buffer } = await file;
-  const path = require("path");
-  // name of the file in your S3 bucket will be the date in ms plus the extension name
-  const Key = new Date().getTime().toString() + path.extname(originalname);
-  const uploadParams = {
-    Bucket: NAME_OF_BUCKET,
-    Key,
-    Body: buffer,
-  };
-  const result = await s3.upload(uploadParams).promise();
-
-  // save the name of the file in your bucket as the key in your database to retrieve for later
-  return result.Key;
-};
-
-const multiplePrivateFileUpload = async (files) => {
-  return await Promise.all(
-    files.map((file) => {
-      return singlePrivateFileUpload(file);
-    })
-  );
-};
-
-const retrievePrivateFile = (key) => {
-  let fileUrl;
-  if (key) {
-    fileUrl = s3.getSignedUrl("getObject", {
-      Bucket: NAME_OF_BUCKET,
-      Key: key,
-    });
-  }
-  return fileUrl || key;
-};
-
-// --------------------------- Storage ------------------------
-
-const storage = multer.memoryStorage({
-  destination: function (req, file, callback) {
-    callback(null, "");
-  },
-});
-
-const singleMulterUpload = (nameOfKey) =>
-  multer({ storage: storage }).single(nameOfKey);
 const multipleMulterUpload = (nameOfKey, limits) =>
-  multer({ storage: storage, limits }).fields(nameOfKey);
+  multer({ storage: multer.memoryStorage(), limits }).fields(nameOfKey);
 
 module.exports = {
   s3,
   NAME_OF_BUCKET,
+  saveToBucket,
   singlePublicFileUpload,
-  multiplePublicFileUpload,
-  singlePrivateFileUpload,
-  multiplePrivateFileUpload,
-  retrievePrivateFile,
-  singleMulterUpload,
   multipleMulterUpload,
 };
