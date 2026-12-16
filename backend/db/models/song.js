@@ -28,7 +28,7 @@ module.exports = (sequelize, DataTypes) => {
     return await Song.findByPk(song.id);
   };
 
-  Song.updateSong = async function ({ songId, title, url, imageUrl, userId }) {
+  Song.updateSong = async function ({ songId, title, url, imageUrl }) {
     const song = await Song.findByPk(songId)
 
     song.title = title;

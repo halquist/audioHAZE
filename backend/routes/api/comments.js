@@ -1,7 +1,8 @@
 const express = require('express');
 const asyncHandler = require('express-async-handler');
 
-const { restoreUser, requireAuth } = require('../../utils/auth');
+const { requireAuth } = require('../../utils/auth');
+const { findOr404, findOwned } = require('../../utils/errors');
 const { Song, User, Comment } = require('../../db/models');
 const { check } = require('express-validator');
 const { handleValidationErrors } = require('../../utils/validation');
@@ -36,10 +37,10 @@ const validateComment = [
 // create new comment
 router.post(
   '/',
-  validateComment, requireAuth, restoreUser,
+  requireAuth, validateComment,
   asyncHandler( async (req, res) => {
-    const { body, userId, songId } = req.body;
-    const comment = await Comment.createComment({ body, userId, songId });
+    const song = await findOr404(Song, req.body.songId);
+    const comment = await Comment.createComment({ body: req.body.body, userId: req.user.id, songId: song.id });
     const findComment = await Comment.findByPk(comment.id, {include: { model: User}});
     return res.json(
       findComment
@@ -49,24 +50,13 @@ router.post(
 
 router.delete(
   '/',
-  requireAuth, restoreUser,
-  asyncHandler( async (req, res, next) => {
-
-    const { id } = req.body;
-    const findComment = await Comment.findByPk(id, {include: { model: User}});
-
-    if (findComment.User.id === req.user.id) {
-      const comment = await Comment.deleteComment({ id });
-      return res.json({
-        comment
-      });
-    } else {
-      res.errors = new Error('Unauthorized');
-      err.errors = errors;
-      err.status = 403;
-      err.title = 'Unauthorized';
-      next(err);
-    }
+  requireAuth,
+  asyncHandler( async (req, res) => {
+    const { id } = await findOwned(Comment, req.body.id, req.user);
+    const comment = await Comment.deleteComment({ id });
+    return res.json({
+      comment
+    });
   })
 )
 

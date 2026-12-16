@@ -10,6 +10,7 @@ const path = require('path');
 
 const { Song } = require('../../db/models');
 const { s3, NAME_OF_BUCKET } = require('../../awsS3');
+const { isLocal, readLocal } = require('../../utils/localUploads');
 
 let sharp = null;
 try {
@@ -28,10 +29,15 @@ const saved = new Map(); // where in the bucket each copy is, once known
 const tried = new Map(); // when the bucket was last checked for each, if not there
 const RETRY = 10 * 60 * 1000;
 
-async function resize(url, width, file) {
+async function original(url) {
+  if (isLocal(url)) return readLocal(url);
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${response.status} from ${url}`);
-  const out = await sharp(Buffer.from(await response.arrayBuffer()))
+  return Buffer.from(await response.arrayBuffer());
+}
+
+async function resize(url, width, file) {
+  const out = await sharp(await original(url))
     .rotate() // as the camera held it
     .resize({ width, height: width, fit: 'outside', withoutEnlargement: true })
     .webp({ quality: 78 })
@@ -48,6 +54,10 @@ async function make(url, width, name, file) {
   const Key = `${SAVED}/${name}`;
   const address = `https://${NAME_OF_BUCKET}.s3.amazonaws.com/${Key}`;
   tried.set(name, Date.now());
+  if (isLocal(url)) { // has no place in the bucket
+    await fs.access(file).catch(() => resize(url, width, file));
+    return;
+  }
   const there = await fetch(address, { method: 'HEAD' }).catch(() => null);
   if (there?.ok) return saved.set(name, address);
   const Body = await fs.readFile(file).catch(() => resize(url, width, file));

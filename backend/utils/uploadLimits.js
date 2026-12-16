@@ -1,4 +1,7 @@
-// Keeps uploads to a size and a number, since each one costs storage.
+// Keeps uploads to songs and pictures, of a size and a number, since each one
+// costs storage and is public.
+const { audioKind, imageKind } = require('./fileKind');
+
 const MB = 1024 * 1024;
 const MAX_SONG = 25 * MB;
 const MAX_IMAGE = 10 * MB;
@@ -16,7 +19,10 @@ const refuse = (status, message) => {
   return err;
 };
 
-/** Wraps a multer middleware, set to MAX_SONG, with the other limits. */
+/**
+ * Wraps a multer middleware, set to MAX_SONG, with the other limits.
+ * Leaves what each file turned out to be in its `kind`.
+ */
 const limitUpload = (receive) => (req, res, next) => {
   receive(req, res, (error) => {
     if (error) {
@@ -27,6 +33,14 @@ const limitUpload = (receive) => (req, res, next) => {
     }
     if (req.files?.imageUrl?.[0].size > MAX_IMAGE) {
       return next(refuse(413, `Artwork can be up to ${MAX_IMAGE / MB} MB`));
+    }
+    const song = req.files?.url?.[0];
+    const image = req.files?.imageUrl?.[0];
+    if (song && !(song.kind = audioKind(song.buffer))) {
+      return next(refuse(415, 'Songs can be MP3, M4A, AAC, WAV, AIFF, FLAC, OGG or WebM files'));
+    }
+    if (image && !(image.kind = imageKind(image.buffer))) {
+      return next(refuse(415, 'Artwork can be a JPEG, PNG, GIF, WebP or AVIF picture'));
     }
     if (req.files && Object.keys(req.files).length) {
       const times = (recent.get(req.user.id) || []).filter((at) => Date.now() - at < DAY);

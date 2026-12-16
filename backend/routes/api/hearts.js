@@ -2,7 +2,8 @@ const express = require('express');
 const asyncHandler = require('express-async-handler');
 
 const { Song, User, Heart } = require('../../db/models');
-const { restoreUser, requireAuth } = require('../../utils/auth');
+const { requireAuth } = require('../../utils/auth');
+const { findOr404, findOwned } = require('../../utils/errors');
 
 const router = express.Router();
 
@@ -23,12 +24,12 @@ router.get(
 // create new heart
 router.post(
   '/',
- requireAuth, restoreUser,
+  requireAuth,
   asyncHandler( async (req, res) => {
-    const { userId, songId } = req.body;
-    const heart = await Heart.createHeart({ userId, songId });
+    const song = await findOr404(Song, req.body.songId);
+    const heart = await Heart.createHeart({ userId: req.user.id, songId: song.id });
     const findHeart = await Heart.findByPk(heart.id, {include: [User, Song]});
-    const findSong = await Song.findByPk(songId, {
+    const findSong = await Song.findByPk(song.id, {
       include: [
         { model: User },
         { model: Heart }
@@ -43,29 +44,21 @@ router.post(
 
 router.delete(
   '/',
-  requireAuth, restoreUser,
-  asyncHandler( async (req, res, next) => {
-    const { id } = req.body;
-    const findHeart = await Heart.findByPk(id.id, {include: [User, Song]});
-    const findSong = await Song.findByPk(findHeart.songId, {
+  requireAuth,
+  asyncHandler( async (req, res) => {
+    // the form sends the whole heart
+    const { id, songId } = await findOwned(Heart, req.body.id?.id, req.user);
+    const heart = await Heart.deleteHeart({ id: { id } });
+    const findSong = await Song.findByPk(songId, {
       include: [
         { model: User },
         { model: Heart }
       ]
     });
-    if (findHeart.User.id === req.user.id) {
-      const heart = await Heart.deleteHeart({ id });
-      return res.json({
-        heart,
-        findSong
-      });
-    } else {
-      res.errors = new Error('Unauthorized');
-      err.errors = errors;
-      err.status = 403;
-      err.title = 'Unauthorized';
-      next(err);
-    }
+    return res.json({
+      heart,
+      findSong
+    });
   })
 )
 

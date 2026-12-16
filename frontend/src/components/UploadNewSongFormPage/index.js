@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useHistory, Redirect } from "react-router-dom";
 import * as songActions from "../../store/song";
-import { oversize, showRefusal } from "../../uploadLimits";
+import { oversize, showFailure } from "../../uploadLimits";
 import Uploading from "./Uploading";
 
 import './NewSongForm.css';
@@ -40,9 +40,7 @@ const NewSongFormPage = ({ setUploading, uploading, display, setType }) => {
       let newSong = await dispatch(songActions.createSong({ title, url, id: sessionUser.id, imageUrl}))
         .catch(async (res) => {
           setUploading(false);
-          const data = await res.json();
-          if (data && data.errors) setErrors(data.errors);
-          showRefusal(res, data);
+          await showFailure(res, 'Your song');
         });
         if (newSong) {
           // uploading(false);

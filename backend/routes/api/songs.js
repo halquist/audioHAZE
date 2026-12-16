@@ -1,7 +1,8 @@
 const express = require('express');
 const asyncHandler = require('express-async-handler');
 
-const { restoreUser, requireAuth } = require('../../utils/auth');
+const { requireAuth } = require('../../utils/auth');
+const { httpError, findOwned } = require('../../utils/errors');
 const { Song, User, Heart } = require('../../db/models');
 const { check } = require('express-validator');
 const { handleValidationErrors } = require('../../utils/validation');
@@ -30,7 +31,6 @@ router.get(
   '/:id',
   asyncHandler( async (req, res) => {
     const songId = req.params.id;
-    console.log('%%%%%%%%%%%%%%', songId)
     const song = await Song.findByPk(songId, {
       include: [
         { model: User },
@@ -71,10 +71,9 @@ router.post(
   '/',
   receiveSong, validateSong,
   asyncHandler( async (req, res) => {
-    // console.log('req body &&&&&&&&&', req.files.url)
+    if (!req.files.url) throw httpError(400, 'Please provide a song file');
     const { title } = req.body;
     const userId = req.user.id; // not whoever the form says
-    // console.log('%%%%%%%%%%%%%%%%%%%%%', title, url, imageUrl)
     const s3Url = await singlePublicFileUpload(req.files.url);
     let s3ImageUrl;
     if (req.files.imageUrl) {
@@ -100,7 +99,9 @@ router.put(
   '/',
   receiveSong, validateSong,
   asyncHandler( async (req, res) => {
-    const { songId, title, userId } = req.body;
+    // before anything is stored
+    const { id: songId } = await findOwned(Song, req.body.songId, req.user);
+    const { title } = req.body;
     let s3Url;
     if (req.files.url) {
       s3Url = await singlePublicFileUpload(req.files.url);
@@ -110,16 +111,8 @@ router.put(
       s3ImageUrl = await singlePublicFileUpload(req.files.imageUrl);
     }
 
-    const updateSong = await Song.findByPk(songId, {
-      include: [
-        { model: User },
-        { model: Heart }
-      ]
-    });
-
-    if (updateSong.User.id === req.user.id) {
-    const song = await Song.updateSong({songId, title, url: s3Url, imageUrl: s3ImageUrl, userId});
-    const findSong = await Song.findByPk(song.id, {
+    await Song.updateSong({ songId, title, url: s3Url, imageUrl: s3ImageUrl });
+    const findSong = await Song.findByPk(songId, {
       include: [
         { model: User },
         { model: Heart }
@@ -128,36 +121,18 @@ router.put(
     return res.json({
       findSong
     });
-  } else {
-    res.errors = new Error('Unauthorized');
-    err.errors = errors;
-    err.status = 403;
-    err.title = 'Unauthorized';
-    next(err);
-  }
   })
 )
 
 router.delete(
   '/',
-  requireAuth, restoreUser,
-  asyncHandler( async (req, res, next) => {
-
-    const { id } = req.body;
-    const findSong = await Song.findByPk(id.songId, {include: { model: User}});
-
-    if (findSong.User.id === req.user.id) {
-      const song = await Song.deleteSong({ id });
-      return res.json({
-        song
-      });
-    } else {
-      res.errors = new Error('Unauthorized');
-      err.errors = errors;
-      err.status = 403;
-      err.title = 'Unauthorized';
-      next(err);
-    }
+  requireAuth,
+  asyncHandler( async (req, res) => {
+    const { id: songId } = await findOwned(Song, req.body.id?.songId, req.user);
+    const song = await Song.deleteSong({ id: { songId } });
+    return res.json({
+      song
+    });
   })
 )
 

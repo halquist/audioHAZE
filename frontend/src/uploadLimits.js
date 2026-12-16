@@ -8,7 +8,10 @@ export function oversize(song, image) {
   return null;
 }
 
-// the forms close on submitting, so a refusal has to say so some other way
-export function showRefusal(res, data) {
-  if ((res.status === 413 || res.status === 429) && data?.errors) window.alert(data.errors.join(' '));
+// The forms close on submitting, so a failure has to say so some other way.
+// `failure` is the server's response, or an error if it could not be reached.
+export async function showFailure(failure, what) {
+  const data = await failure.json?.().catch(() => null);
+  const reason = data?.errors?.join(' ') || 'Something went wrong on our side. Please try again later.';
+  window.alert(`${what} was not saved. ${reason}`);
 }

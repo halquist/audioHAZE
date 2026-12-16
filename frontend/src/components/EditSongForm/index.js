@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useDispatch} from "react-redux";
 import * as songActions from "../../store/song";
-import { oversize, showRefusal } from "../../uploadLimits";
+import { oversize, showFailure } from "../../uploadLimits";
 import Uploading from "../UploadNewSongFormPage/Uploading";
 
 import './EditSongForm.css';
@@ -27,9 +27,7 @@ const EditSongForm = ({ currentSong, trigger, rerender, setUploading, uploading,
       let updateSong = await dispatch(songActions.updateSong({ songId, title, url, imageUrl }))
         .catch(async (res) => {
           setUploading(false);
-          const data = await res.json();
-          if (data && data.errors) setErrors(data.errors);
-          showRefusal(res, data);
+          await showFailure(res, 'Your edit');
         });
         if (updateSong) {
           rerender((prev) => !prev)

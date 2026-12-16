@@ -1,4 +1,6 @@
 const AWS = require("aws-sdk");
+const { randomUUID } = require("crypto");
+const { keepLocally, saveLocally } = require("./utils/localUploads");
 // name of your bucket here
 const NAME_OF_BUCKET = "neoeononebucket";
 
@@ -14,17 +16,17 @@ const s3 = new AWS.S3({ apiVersion: "2006-03-01" });
 // --------------------------- Public UPLOAD ------------------------
 
 const singlePublicFileUpload = async (file) => {
-  const [{ originalname, mimetype, buffer }] = await file;
-  // console.log('file @@@@@@@@@@@@@@@@@@@', file)
-  const path = require("path");
-  // console.log('s3zone &&&&&&&&&&&&&&&&&&&&&&&&&&&&&', originalname)
-  // name of the file in your S3 bucket will be the date in ms plus the extension name
-  const Key = new Date().getTime().toString() + path.extname(originalname);
+  // kind: what the file was found to be (utils/uploadLimits.js), whatever its name says
+  const [{ buffer, kind }] = await file;
+  // the date in ms, and something random as two can arrive in the same one
+  const Key = `${Date.now()}-${randomUUID()}.${kind.extension}`;
+  if (keepLocally) return saveLocally(Key, buffer);
   const uploadParams = {
     Bucket: NAME_OF_BUCKET,
     Key,
     Body: buffer,
     ACL: "public-read",
+    ContentType: kind.type,
   };
   const result = await s3.upload(uploadParams).promise();
 

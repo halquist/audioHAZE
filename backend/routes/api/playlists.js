@@ -1,8 +1,9 @@
 const express = require('express');
 const asyncHandler = require('express-async-handler');
 
-const { Playlist, Song, User, Heart } = require('../../db/models');
-const { restoreUser, requireAuth } = require('../../utils/auth');
+const { Playlist, Song, User } = require('../../db/models');
+const { requireAuth } = require('../../utils/auth');
+const { httpError, findOr404, findOwned } = require('../../utils/errors');
 
 const { check } = require('express-validator');
 const { handleValidationErrors } = require('../../utils/validation');
@@ -59,45 +60,30 @@ const validatePlaylist = [
 // create new playlist
 router.post(
   '/',
-  validatePlaylist, requireAuth, restoreUser,
+  requireAuth, validatePlaylist,
   asyncHandler( async (req, res) => {
-    const { userId, title } = req.body;
-    const playlist = await Playlist.createOne({ userId, title });
+    const { title } = req.body;
+    const playlist = await Playlist.createOne({ userId: req.user.id, title });
     const findPlaylist = await Playlist.findByPk(playlist.id, {include: { model: User}})
     return res.json(findPlaylist);
   })
 );
 
-// create new playlist
+// delete playlist
 router.delete(
   '/:id(\\d+)',
-  requireAuth, restoreUser,
+  requireAuth,
   asyncHandler( async (req, res) => {
-    const id = req.params.id;
-    // const { userId, title } = req.body;
-    const deletePlaylist = await Playlist.delete( id );
-    if (deletePlaylist.message === 'Success') {
-      return res.json({
-        message: 'Success'
-      })
-    } else {
-      return res.json({
-        message: 'Failed'
-      })
-    }
+    const playlist = await findOwned(Playlist, req.params.id, req.user);
+    const { message } = await Playlist.delete( playlist.id );
+    return res.json({ message });
   })
 );
-
-
 
 // add song validation
 const validatePlaylistAdd = [
   check('songId')
     .isInt()
-    .withMessage('Error please try again')
-    .bail(),
-  check('userId')
-    .exists({ checkFalsy: true })
     .withMessage('Error please try again')
     .bail(),
   check('playlistId')
@@ -110,41 +96,24 @@ const validatePlaylistAdd = [
 // add song to playlist
 router.put(
   '/add',
-  validatePlaylistAdd, requireAuth, restoreUser,
+  requireAuth, validatePlaylistAdd,
   asyncHandler( async (req, res) => {
-    const { userId, playlistId, songId } = req.body;
-    const addPlaylist = await Playlist.findByPk(playlistId);
-    if (addPlaylist.userId === userId) {
-      const updatePlaylist = await Playlist.add( playlistId, songId );
-      return res.json(updatePlaylist)
-    } else {
-      res.errors = new Error('Unauthorized');
-      err.errors = errors;
-      err.status = 403;
-      err.title = 'Unauthorized';
-      next(err);
-    }
+    const playlist = await findOwned(Playlist, req.body.playlistId, req.user);
+    const song = await findOr404(Song, req.body.songId);
+    return res.json(await Playlist.add( playlist.id, song.id ));
   })
 )
 
 // remove song from playlist
 router.put(
   '/remove',
-  requireAuth, restoreUser,
+  requireAuth,
   asyncHandler( async (req, res) => {
-    const { userId, index, playlistId, songId } = req.body;
-    const removePlaylist = await Playlist.findByPk(playlistId);
-    let index2 = removePlaylist.playlist.indexOf(songId)
-    if (removePlaylist.userId === userId) {
-      const updatePlaylist = await Playlist.remove( playlistId, index2 );
-      return res.json({index2, updatePlaylist})
-    } else {
-      res.errors = new Error('Unauthorized');
-      err.errors = errors;
-      err.status = 403;
-      err.title = 'Unauthorized';
-      next(err);
-    }
+    const playlist = await findOwned(Playlist, req.body.playlistId, req.user);
+    const index2 = playlist.playlist.indexOf(Number(req.body.songId));
+    if (index2 === -1) throw httpError(404, 'That song is not in this playlist');
+    const updatePlaylist = await Playlist.remove( playlist.id, index2 );
+    return res.json({index2, updatePlaylist})
   })
 )
 
